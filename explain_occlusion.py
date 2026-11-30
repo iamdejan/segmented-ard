@@ -2,8 +2,9 @@
 
 Commands: pixi run explain occlusion -- --checkpoint NAME=PATH [--checkpoint ...]
 
-Sliding attribution uses captum.attr.Occlusion. Independent nonoverlapping tile
-ablations and cumulative deletion use batched PyTorch inference. The primary
+Captum defines the sliding windows and nonoverlapping deletion tiles, and
+performs independent tile ablations. Cumulative deletion combines those Captum
+regions using batched PyTorch inference. The primary
 score is the global spatial mean of the target-class *raw logit*, matching
 explain_gradcam.MeanClassSegmentationTarget exactly.
 
@@ -29,6 +30,7 @@ import pandas as pd
 import torch
 import torch.nn.functional as F
 from beartype import beartype
+from captum.attr import Occlusion
 from jaxtyping import Bool, Float, Int64, Num, UInt8, jaxtyped
 from matplotlib.colors import TwoSlopeNorm
 from scipy.stats import spearmanr
@@ -51,6 +53,7 @@ NumpyClassMap = Int64[np.ndarray, "height width"]
 NumpyRGB = Float[np.ndarray, "height width 3"]
 NumpyPalette = UInt8[np.ndarray, "classes 3"]
 NumpyBoolMap = Bool[np.ndarray, "height width"]
+TensorBoolMap = Bool[Tensor, "height width"]
 # Define one-dimensional shapes outside the TypedDict: Ruff otherwise interprets
 # "batch" in field annotations as an unresolved forward-referenced Python name.
 # These aliases preserve the same jaxtyping dtype and shape constraints.
@@ -119,7 +122,7 @@ class OcclusionConfiguration:
     TARGET_CLASS : str
         Semantic class to evaluate, normally road.
     PATCH_SIZE, STRIDE, TILE_SIZE : Tuple[int, int]
-        Spatial dimensions for sliding windows and nonoverlapping deletion tiles.
+        Spatial dimensions passed to Captum for sliding windows and deletion tiles.
     BLUR_KERNEL : int
         Odd Gaussian kernel width used by the blur replacement baseline.
     BLUR_SIGMA : float
@@ -689,17 +692,11 @@ def sliding_occlusion(
 
     Raises
     ------
-    ImportError
-        If Captum is unavailable in the environment.
     ValueError
         If a patch is too large or a stride would leave coverage gaps.
     RuntimeError
         If Captum returns incompatible, nonfinite, or nonmatching channel attributions.
     """
-    try:
-        from captum.attr import Occlusion
-    except ImportError as exc:
-        raise ImportError("Install Captum (pixi install) to use sliding occlusion.") from exc
     if any(s > p for s, p in zip(stride, patch, strict=True)):
         raise ValueError("Sliding stride cannot exceed patch size (would leave uncovered gaps).")
     if any(p > dimension for p, dimension in zip(patch, image.shape[-2:], strict=True)):
@@ -730,8 +727,8 @@ def sliding_occlusion(
 class Tile:
     """Describe one fixed evaluation tile and its semantic overlap metadata.
 
-    The image is partitioned before occlusion; these immutable descriptors keep
-    CAM ranking, perturbation geometry, and area accounting in sync.
+    Captum's occlusion probe supplies the window bounds; these immutable
+    descriptors keep CAM ranking, perturbation geometry, and area accounting in sync.
 
     Steps
     -----
@@ -741,7 +738,7 @@ class Tile:
     Attributes
     ----------
     index : int
-        Zero-based index in deterministic raster-scan order.
+        Zero-based index in deterministic Captum ablation order.
     y0, y1, x0, x1 : int
         Half-open spatial bounds, including partial edge tiles.
     cam_mean : float
@@ -819,17 +816,125 @@ def road_boundary_mask(class_map: ClassMap, class_id: int) -> NumpyBoolMap:
 
 
 @jaxtyped(typechecker=beartype)
-def build_tiles(
-    cam_map: NumpyHeatmap, class_map: ClassMap, class_id: int,
-    tile_size: Tuple[int, int], interior_threshold: float,
-) -> List[Tile]:
-    """Partition CAM and GT maps into nonoverlapping evaluation tiles.
+def captum_tile_bounds(
+    height: int, width: int, tile_size: Tuple[int, int], batch_size: int,
+) -> List[Tuple[int, int, int, int]]:
+    """Read nonoverlapping window bounds from Captum's own occlusion masks.
+
+    Captum exposes window size and stride, but no public window-coordinate API.
+    A lightweight single-channel all-ones probe lets ``attribute`` generate the
+    actual masks, including partial windows at the right and bottom edges.
 
     Steps
     -----
-    1. Check CAM/ground-truth alignment and derive the semantic boundary mask.
-    2. Build full and partial edge tiles, measuring CAM importance and road overlap.
-    3. Classify each tile by semantic region and coarse vertical position.
+    1. Ask Captum to ablate an all-ones probe with a zero baseline.
+    2. Record the zero-valued rectangle for every perturbed probe batch.
+    3. Verify the resulting windows partition the image exactly once.
+
+    Parameters
+    ----------
+    height : int
+        Spatial height of the reference image.
+    width : int
+        Spatial width of the reference image.
+    tile_size : Tuple[int, int]
+        Height and width of each Captum window, also used as its stride.
+    batch_size : int
+        Maximum number of Captum perturbations processed at once.
+
+    Returns
+    -------
+    List[Tuple[int, int, int, int]]
+        Half-open (y0, y1, x0, x1) bounds in Captum's ablation order.
+
+    Raises
+    ------
+    ValueError
+        If the image, tile dimensions, or batch size are invalid.
+    RuntimeError
+        If Captum produces overlapping, incomplete, or unexpected masks.
+    """
+    if (height <= 0 or width <= 0 or batch_size <= 0
+            or any(size <= 0 for size in tile_size)
+            or tile_size[0] > height or tile_size[1] > width):
+        raise ValueError("Captum tiles must fit a positive image; batch size must be positive.")
+
+    windows: List[Tuple[int, int, int, int]] = []
+    reference_seen = False
+
+    @jaxtyped(typechecker=beartype)
+    def record_windows(variants: Float[Tensor, "batch 1 height width"]) -> BatchScores:
+        """Collect masks from Captum-generated probes without model inference.
+
+        Steps
+        -----
+        1. Ignore the initial unmodified all-ones reference evaluation.
+        2. Find the bounding coordinates of each Captum-zeroed patch.
+
+        Parameters
+        ----------
+        variants : Float[Tensor, "batch 1 height width"]
+            Original or Captum-occluded all-ones single-channel probes.
+
+        Returns
+        -------
+        BatchScores
+            Dummy zero scores; only Captum's ablation geometry is needed.
+
+        Raises
+        ------
+        RuntimeError
+            If a mask is not rectangular or the reference repeats.
+        """
+        nonlocal reference_seen
+        for variant in variants:
+            mask = variant[0].eq(0)
+            if not bool(mask.any()):
+                if reference_seen:
+                    raise RuntimeError("Captum evaluated the unmodified probe more than once.")
+                reference_seen = True
+                continue
+            positions = mask.nonzero(as_tuple=False)
+            y0, x0 = positions.amin(dim=0).tolist()
+            y1, x1 = (positions.amax(dim=0) + 1).tolist()
+            if not bool(mask[y0:y1, x0:x1].all()):
+                raise RuntimeError("Captum returned a nonrectangular occlusion window.")
+            windows.append((y0, y1, x0, x1))
+        return torch.zeros(variants.shape[0], dtype=variants.dtype, device=variants.device)
+
+    # Captum—not this program—chooses the actual patch coordinates. Using a
+    # synthetic probe avoids ambiguity when real RGB values equal the baseline.
+    probe = torch.ones((1, 1, height, width), dtype=torch.float32)
+    Occlusion(record_windows).attribute(
+        probe,
+        sliding_window_shapes=(1, *tile_size),
+        strides=(1, *tile_size),
+        baselines=0.0,
+        perturbations_per_eval=batch_size,
+        show_progress=False,
+    )
+    if not reference_seen or not windows:
+        raise RuntimeError("Captum returned no usable tile windows.")
+    coverage = np.zeros((height, width), dtype=np.uint8)
+    for y0, y1, x0, x1 in windows:
+        coverage[y0:y1, x0:x1] += 1
+    if not np.all(coverage == 1):
+        raise RuntimeError("Captum tile windows must cover every pixel exactly once.")
+    return windows
+
+
+@jaxtyped(typechecker=beartype)
+def build_tiles(
+    cam_map: NumpyHeatmap, class_map: ClassMap, class_id: int,
+    tile_size: Tuple[int, int], interior_threshold: float, batch_size: int,
+) -> List[Tile]:
+    """Annotate Captum's nonoverlapping evaluation windows using CAM and GT.
+
+    Steps
+    -----
+    1. Check CAM/ground-truth alignment and request tile bounds from Captum.
+    2. Measure CAM importance, road overlap, and semantic boundaries per window.
+    3. Classify each Captum window by semantic region and vertical position.
 
     Parameters
     ----------
@@ -843,11 +948,13 @@ def build_tiles(
         Height and width of a nonoverlapping deletion tile.
     interior_threshold : float
         Minimum road-pixel fraction for a road-interior tile.
+    batch_size : int
+        Maximum number of Captum-generated probe windows per batch.
 
     Returns
     -------
     List[Tile]
-        Tile metadata in a deterministic row-major order.
+        Tile metadata in deterministic Captum occlusion order.
 
     Raises
     ------
@@ -860,75 +967,103 @@ def build_tiles(
     gt = class_map.cpu().numpy()
     boundary = road_boundary_mask(class_map, class_id)
     tiles: List[Tile] = []
-    # Tiles must span non-road context as well as road pixels: segmentation
-    # networks can rely on vehicles, curb edges, and scene layout to infer road.
-    for y in range(0, h, tile_size[0]):
-        for x in range(0, w, tile_size[1]):
-            y1, x1 = min(y + tile_size[0], h), min(x + tile_size[1], w)
-            crop = gt[y:y1, x:x1]
-            boundary_fraction = float(boundary[y:y1, x:x1].mean())
-            road_fraction = float((crop == class_id).mean())
-            if boundary_fraction > 0:
-                region = "road_boundary"
-            elif road_fraction >= interior_threshold:
-                region = "road_interior"
-            else:
-                region = "non_road_context"
-            tiles.append(Tile(
-                len(tiles), y, y1, x, x1,
-                float(cam_map[y:y1, x:x1].mean()), road_fraction,
-                boundary_fraction, min(3, int(4 * ((y + y1) / 2) / h)), region,
-            ))
+    # Analyze the patches Captum actually produces, including partial edges.
+    # Non-road tiles matter because context can also influence road logits.
+    for y0, y1, x0, x1 in captum_tile_bounds(h, w, tile_size, batch_size):
+        crop = gt[y0:y1, x0:x1]
+        boundary_fraction = float(boundary[y0:y1, x0:x1].mean())
+        road_fraction = float((crop == class_id).mean())
+        if boundary_fraction > 0:
+            region = "road_boundary"
+        elif road_fraction >= interior_threshold:
+            region = "road_interior"
+        else:
+            region = "non_road_context"
+        tiles.append(Tile(
+            len(tiles), y0, y1, x0, x1,
+            float(cam_map[y0:y1, x0:x1].mean()), road_fraction,
+            boundary_fraction, min(3, int(4 * ((y0 + y1) / 2) / h)), region,
+        ))
     return tiles
 
 
 @jaxtyped(typechecker=beartype)
-def apply_tiles(image: SingleImage, baseline: SingleImage, tiles: Sequence[Tile], chosen: Sequence[int]) -> SingleImage:
-    """Replace precisely the selected tile regions without modifying the original image.
+def selected_tile_mask(
+    tiles: Sequence[Tile], chosen: Sequence[int], height: int, width: int, device: torch.device,
+) -> TensorBoolMap:
+    """Combine Captum-defined windows into one cumulative deletion region.
 
     Steps
     -----
-    1. Clone the reference tensor to keep the base image unchanged.
-    2. Replace every selected rectangle across all RGB channels with baseline values.
+    1. Allocate one empty spatial mask aligned with the reference image.
+    2. Mark the bounds previously generated by Captum for selected window IDs.
+
+    Parameters
+    ----------
+    tiles : Sequence[Tile]
+        Captum window bounds with associated CAM and GT metadata.
+    chosen : Sequence[int]
+        Indices of Captum windows chosen for the current deletion budget.
+    height : int
+        Spatial height of the reference image.
+    width : int
+        Spatial width of the reference image.
+    device : torch.device
+        Device on which the deletion mask will be applied.
+
+    Returns
+    -------
+    TensorBoolMap
+        Union of selected Captum-generated windows.
+    """
+    mask = torch.zeros((height, width), dtype=torch.bool, device=device)
+    for index in chosen:
+        tile = tiles[int(index)]
+        mask[tile.y0:tile.y1, tile.x0:tile.x1] = True
+    return mask
+
+
+@jaxtyped(typechecker=beartype)
+def apply_tiles(image: SingleImage, baseline: SingleImage, region_mask: TensorBoolMap) -> SingleImage:
+    """Apply the union of Captum's selected windows to the reference image.
+
+    Steps
+    -----
+    1. Broadcast the spatial mask across all three input channels.
+    2. Substitute baseline values only within the Captum-derived region.
 
     Parameters
     ----------
     image : SingleImage
-        Reference NCHW RGB image tensor, normally a single example.
+        Original NCHW RGB reference image.
     baseline : SingleImage
-        RGB replacement tensor aligned with the reference input.
-    tiles : Sequence[Tile]
-        Deterministic tile metadata spanning the input image.
-    chosen : Sequence[int]
-        Indices of tiles whose RGB pixels will be replaced.
+        RGB baseline tensor of the same shape as the input.
+    region_mask : TensorBoolMap
+        Spatial union of the selected Captum occlusion windows.
 
     Returns
     -------
     SingleImage
-        New tensor with only the selected regions replaced.
+        New tensor with the selected Captum regions replaced by baseline values.
     """
-    # Every policy starts from the identical reference rather than stacking
-    # interventions from a previous, potentially different policy.
-    out = image.clone()
-    for i in chosen:
-        tile = tiles[int(i)]
-        out[..., tile.y0:tile.y1, tile.x0:tile.x1] = baseline[..., tile.y0:tile.y1, tile.x0:tile.x1]
-    return out
+    # Build each budget from the untouched input so no intervention compounds
+    # across policies; Captum's window coordinates remain the source of truth.
+    return torch.where(region_mask[None, None], baseline, image)
 
 
 @jaxtyped(typechecker=beartype)
 def tile_effects(
     model: nn.Module, image: SingleImage, baseline: SingleImage, class_map: ClassMap,
     class_id: int, tiles: Sequence[Tile], batch_size: int,
-    original: InferenceMetrics,
+    original: InferenceMetrics, tile_size: Tuple[int, int],
 ) -> pd.DataFrame:
-    """Measure independent, signed output changes from removing each tile.
+    """Measure independent signed metrics using Captum Occlusion windows.
 
     Steps
     -----
-    1. Form microbatches in which exactly one tile is replaced per image.
-    2. Run batched inference and subtract each perturbed metric from its original value.
-    3. Return one row per tile, including metadata and signed target/IoU changes.
+    1. Let Captum replace one nonoverlapping RGB tile at a time.
+    2. Record logit, IoU, and GT metrics within its batched forward callback.
+    3. Attach results to the same Captum-ordered windows used for deletion.
 
     Parameters
     ----------
@@ -943,34 +1078,84 @@ def tile_effects(
     class_id : int
         Zero-based target class channel, usually road (0).
     tiles : Sequence[Tile]
-        Deterministic tile metadata spanning the input image.
+        Captum-ordered tile metadata spanning the input image.
     batch_size : int
         Number of perturbed images processed in one inference batch.
     original : InferenceMetrics
         Metrics computed on the unchanged reference image.
+    tile_size : Tuple[int, int]
+        Captum window height and width, matching the previously discovered tiles.
 
     Returns
     -------
     pd.DataFrame
         Table containing tile metadata and independent logit/IoU deltas.
+
+    Raises
+    ------
+    RuntimeError
+        If Captum's perturbation count differs from the recorded tile count.
     """
     rows: List[Dict[str, Any]] = []
-    # Independently removing one tile at a time makes the signed differences
-    # directly comparable with a CAM ranking (unlike overlapping CAM windows).
-    for start in range(0, len(tiles), batch_size):
-        group = tiles[start:start + batch_size]
-        perturbed = torch.cat([apply_tiles(image, baseline, tiles, [t.index]) for t in group])
-        metrics = infer_metrics(model, perturbed, class_map, class_id)
-        for j, tile in enumerate(group):
-            row = asdict(tile)
-            row["area"] = tile.area
-            for metric in METRIC_NAMES:
-                row[f"{metric}_occluded"] = float(metrics[metric][j])
-                row[f"delta_{metric}"] = float(original[metric][0] - metrics[metric][j])
-            rows.append(row)
-        # A completed tile microbatch must not retain GPU inputs while the next
-        # one is allocated, especially on an 8 GB accelerator.
-        del perturbed, metrics
+    reference_seen = False
+
+    @jaxtyped(typechecker=beartype)
+    def record_effects(variants: BatchImage) -> BatchScores:
+        """Score Captum's independently ablated inputs and retain their metrics.
+
+        Steps
+        -----
+        1. Measure each incoming batch using the shared evaluation metrics.
+        2. Skip Captum's first unmodified reference and record tile ablations.
+
+        Parameters
+        ----------
+        variants : BatchImage
+            Original or Captum-occluded RGB image batch.
+
+        Returns
+        -------
+        BatchScores
+            Global mean logits used internally by Captum's attribution step.
+
+        Raises
+        ------
+        RuntimeError
+            If Captum supplies an unexpected reference or excess windows.
+        """
+        nonlocal reference_seen
+        metrics = infer_metrics(model, variants, class_map, class_id)
+        if not reference_seen:
+            if variants.shape[0] != 1:
+                raise RuntimeError("Captum reference evaluation must contain one image.")
+            reference_seen = True
+        else:
+            for index in range(variants.shape[0]):
+                if len(rows) >= len(tiles):
+                    raise RuntimeError("Captum generated more tile ablations than expected.")
+                tile = tiles[len(rows)]
+                row = asdict(tile)
+                row["area"] = tile.area
+                for metric in METRIC_NAMES:
+                    row[f"{metric}_occluded"] = float(metrics[metric][index])
+                    row[f"delta_{metric}"] = float(original[metric][0] - metrics[metric][index])
+                rows.append(row)
+        # Captum expects a tensor even though auxiliary metrics are stored on
+        # CPU; return the exact global-logit target of the faithfulness test.
+        return torch.from_numpy(metrics["global_logit"]).to(variants.device)
+
+    # Matching patch shape and stride guarantee the same independent windows
+    # previously discovered through Captum's single-channel geometry probe.
+    Occlusion(record_effects).attribute(
+        image,
+        sliding_window_shapes=(3, *tile_size),
+        strides=(3, *tile_size),
+        baselines=baseline,
+        perturbations_per_eval=batch_size,
+        show_progress=False,
+    )
+    if not reference_seen or len(rows) != len(tiles):
+        raise RuntimeError("Captum did not evaluate the expected number of tiles.")
     return pd.DataFrame(rows)
 
 
@@ -1088,7 +1273,7 @@ def ordered_deletion(
     Steps
     -----
     1. Compute tile selections for every budget without materializing GPU images.
-    2. Generate only one microbatch of variants at a time for inference.
+    2. Union Captum-defined windows and apply one microbatch of masks at a time.
     3. Move top-first previews to CPU and record the area-controlled metrics.
 
     Parameters
@@ -1104,7 +1289,7 @@ def ordered_deletion(
     class_id : int
         Zero-based target class channel, usually road (0).
     tiles : Sequence[Tile]
-        Deterministic tile metadata spanning the input image.
+        Captum-derived window metadata spanning the input image.
     order : Sequence[int]
         Ranking of tiles under the current deletion policy.
     policy : str
@@ -1136,18 +1321,19 @@ def ordered_deletion(
     for start in range(0, len(selections), batch_size):
         # Generate variants from the same original reference for comparability,
         # but only allocate up to batch_size images on the GPU at once.
-        group_images = torch.cat([
-            apply_tiles(image, baseline, tiles, chosen)
+        group_masks = [
+            selected_tile_mask(tiles, chosen, h, w, image.device)
             for chosen in selections[start:start + batch_size]
+        ]
+        group_images = torch.cat([
+            apply_tiles(image, baseline, region_mask)
+            for region_mask in group_masks
         ])
         metrics = infer_metrics(model, group_images, class_map, class_id)
         for offset in range(len(group_images)):
             j = start + offset
             chosen = selections[j]
-            region_mask = torch.zeros((h, w), dtype=torch.bool, device=image.device)
-            for tile_idx in chosen:
-                tile = tiles[tile_idx]
-                region_mask[tile.y0:tile.y1, tile.x0:tile.x1] = True
+            region_mask = group_masks[offset]
             area = int(region_mask.sum().item())
             row: Dict[str, Any] = {
                 "policy": policy, "repeat": repeat,
@@ -1167,7 +1353,7 @@ def ordered_deletion(
                 preview[f"image_{j}"] = group_images[offset:offset + 1].detach().cpu().clone()
                 preview[f"prediction_{j}"] = torch.from_numpy(metrics["prediction"][offset].copy())
                 preview[f"indices_{j}"] = torch.tensor(chosen, dtype=torch.int64)
-        del group_images, metrics
+        del group_images, group_masks, metrics
     return rows, preview
 
 
@@ -2150,14 +2336,12 @@ def run_deletion_artifacts(
 
     Steps
     -----
-    1. Build the deterministic tile grid and measure each tile independently.
+    1. Discover tile windows with Captum and measure each ablation through Captum.
     2. Evaluate top, bottom, random, and road/location-matched deletion orders.
     3. Save raw tables, deletion curves, and the strongest top-first preview artifacts.
 
     Parameters
     ----------
-    config : OcclusionConfiguration
-        Fixed deletion, tile, and random-control settings.
     model : nn.Module
         Loaded evaluation-mode segmentation checkpoint.
     image : SingleImage
@@ -2183,7 +2367,10 @@ def run_deletion_artifacts(
     """
     # The same tile geometry is used for all policies so only ranking—not deleted
     # area or patch shape—changes between Grad-CAM++ and control interventions.
-    tiles = build_tiles(cam, gt, target_id, OcclusionConfiguration.TILE_SIZE, OcclusionConfiguration.INTERIOR_THRESHOLD)
+    tiles = build_tiles(
+        cam, gt, target_id, OcclusionConfiguration.TILE_SIZE,
+        OcclusionConfiguration.INTERIOR_THRESHOLD, OcclusionConfiguration.PERTURBATIONS_PER_EVAL,
+    )
     patch_frame = tile_effects(
         model,
         image,
@@ -2193,6 +2380,7 @@ def run_deletion_artifacts(
         tiles,
         OcclusionConfiguration.PERTURBATIONS_PER_EVAL,
         original,
+        OcclusionConfiguration.TILE_SIZE,
     )
     patch_frame.to_csv(directory / "tile_effects.csv", index=False)
 
