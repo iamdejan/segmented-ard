@@ -3,8 +3,8 @@
 Commands: pixi run explain occlusion -- --checkpoint NAME=PATH [--checkpoint ...]
 
 Captum defines the sliding windows and nonoverlapping deletion tiles, and
-performs independent tile ablations. Cumulative deletion combines those Captum
-regions using batched PyTorch inference. The primary
+performs independent tile ablations. Cumulative deletion compares Grad-CAM++
+ranked tiles with Captum occlusion-effect-ranked tiles and random controls. The primary
 score is the global spatial mean of the target-class *raw logit*, matching
 explain_gradcam.MeanClassSegmentationTarget exactly.
 
@@ -1159,23 +1159,30 @@ def tile_effects(
     return pd.DataFrame(rows)
 
 
-def deletion_order(tiles: Sequence[Tile], policy: str, seed: int = 0) -> List[int]:
-    """Generate deterministic Grad-CAM++, random, or road-matched tile rankings.
+def deletion_order(
+    tiles: Sequence[Tile], policy: str, seed: int = 0,
+    occlusion_effects: Optional[Dict[int, float]] = None,
+) -> List[int]:
+    """Rank Captum windows by Grad-CAM++, occlusion effect, or control policy.
 
     Steps
     -----
-    1. Sort tile indices by CAM for top-first or bottom-first policies.
-    2. Randomize uniformly for the plain random control.
-    3. For the spatially matched control, greedily match CAM-ranked road coverage and vertical band without using tile effects.
+    1. Sort by CAM for the existing top/bottom policies, or signed target-logit
+       drop for the new Captum Occlusion policy.
+    2. Use independent seeded permutations for the plain random control.
+    3. Match CAM-ranked road coverage and vertical band for the spatial control.
 
     Parameters
     ----------
     tiles : Sequence[Tile]
-        Deterministic tile metadata spanning the input image.
+        Deterministic Captum window metadata spanning the input image.
     policy : str
-        Deletion ranking policy (top, bottom, random, or matched_random).
+        Deletion ranking policy (top, occlusion_top, bottom, random, or matched_random).
     seed : int
         Random seed controlling repeatable ordering or bootstrap sampling.
+    occlusion_effects : Optional[Dict[int, float]]
+        Per-tile signed global-logit drops recorded by Captum's independent
+        ablation. Required only for ``occlusion_top``.
 
     Returns
     -------
@@ -1185,12 +1192,20 @@ def deletion_order(tiles: Sequence[Tile], policy: str, seed: int = 0) -> List[in
     Raises
     ------
     ValueError
-        If the requested ranking policy is unsupported.
+        If the ranking policy is unsupported or Captum effects are missing/nonfinite.
     """
     rng = np.random.default_rng(seed)
     indices = np.arange(len(tiles))
     if policy == "top":
         return sorted(indices.tolist(), key=lambda i: (-tiles[i].cam_mean, i))
+    if policy == "occlusion_top":
+        if (occlusion_effects is None
+                or set(occlusion_effects) != set(indices.tolist())
+                or not all(math.isfinite(value) for value in occlusion_effects.values())):
+            raise ValueError("Occlusion ranking requires one finite signed logit drop per tile.")
+        # Positive drops identify regions whose removal suppresses the target
+        # logit most. Preserve the sign rather than ranking absolute changes.
+        return sorted(indices.tolist(), key=lambda i: (-occlusion_effects[i], i))
     if policy == "bottom":
         return sorted(indices.tolist(), key=lambda i: (tiles[i].cam_mean, i))
     if policy == "random":
@@ -1274,7 +1289,7 @@ def ordered_deletion(
     -----
     1. Compute tile selections for every budget without materializing GPU images.
     2. Union Captum-defined windows and apply one microbatch of masks at a time.
-    3. Move top-first previews to CPU and record the area-controlled metrics.
+    3. Move both ranking methods' previews to CPU and record their metrics.
 
     Parameters
     ----------
@@ -1293,7 +1308,7 @@ def ordered_deletion(
     order : Sequence[int]
         Ranking of tiles under the current deletion policy.
     policy : str
-        Deletion ranking policy (top, bottom, random, or matched_random).
+        Deletion ranking policy, including Grad-CAM++ and Captum top-first methods.
     repeat : int
         Index of this random-control replication.
     budgets : Sequence[float]
@@ -1306,7 +1321,7 @@ def ordered_deletion(
     Returns
     -------
     Tuple[List[Dict[str, Any]], Dict[str, Tensor]]
-        Deletion-record dictionaries and optional top-first preview tensors.
+        Deletion records and optional Grad-CAM++/Occlusion top-first previews.
     """
     h, w = image.shape[-2:]
     gt_road = class_map == class_id
@@ -1347,7 +1362,7 @@ def ordered_deletion(
                 row[metric] = float(metrics[metric][offset])
                 row[f"delta_{metric}"] = float(original[metric][0] - metrics[metric][offset])
             rows.append(row)
-            if policy == "top" and (j == len(budgets) - 1 or math.isclose(budgets[j], 0.2)):
+            if policy in ("top", "occlusion_top") and (j == len(budgets) - 1 or math.isclose(budgets[j], 0.2)):
                 # Diagnostics are saved later, so hold preview tensors on CPU
                 # rather than keeping large CUDA allocations alive for each case.
                 preview[f"image_{j}"] = group_images[offset:offset + 1].detach().cpu().clone()
@@ -1358,13 +1373,13 @@ def ordered_deletion(
 
 
 def auc_curves(frame: pd.DataFrame) -> Dict[str, float]:
-    """Summarize deletion trajectories and improvements over random baselines.
+    """Summarize deletion trajectories and paired ranking-policy differences.
 
     Steps
     -----
     1. Average repeated deletion runs at each nominal budget.
     2. Integrate each policy’s score curves and extract selected-budget deltas.
-    3. Calculate paired top-first advantages over random and road-matched controls.
+    3. Contrast Grad-CAM++ against random controls and Captum Occlusion directly.
 
     Parameters
     ----------
@@ -1396,6 +1411,16 @@ def auc_curves(frame: pd.DataFrame) -> Dict[str, float]:
                     summaries[f"advantage_top_over_{policy}_{metric}_{int(budget*100)}pct"] = (
                         float(top[f"delta_{metric}"].mean()) - float(control[f"delta_{metric}"].mean())
                     )
+    # Both explanations remove regions from the same image at the same nominal
+    # budgets; their paired difference isolates the effect of the ranking.
+    for budget in (0.1, 0.2):
+        cam = frame[(frame.policy == "top") & np.isclose(frame.budget, budget)]
+        occlusion = frame[(frame.policy == "occlusion_top") & np.isclose(frame.budget, budget)]
+        if not cam.empty and not occlusion.empty:
+            for metric in ("global_logit", "road_iou"):
+                summaries[f"advantage_occlusion_over_gradcam_{metric}_{int(100 * budget)}pct"] = (
+                    float(occlusion[f"delta_{metric}"].mean()) - float(cam[f"delta_{metric}"].mean())
+                )
     return summaries
 
 
@@ -1442,12 +1467,12 @@ def save_heatmap(image: SingleImage, sensitivity: NumpyHeatmap, path: Path, titl
 
 
 def save_curves(frame: pd.DataFrame, directory: Path) -> None:
-    """Plot progressive-deletion trajectories separately for each evaluation metric.
+    """Plot Grad-CAM++, Captum-ranked, and control deletion trajectories.
 
     Steps
     -----
     1. Aggregate repeated trials by deletion budget and policy.
-    2. Draw mean curves and optional repeat variability bands.
+    2. Draw both explanation rankings and optional random-repeat variability bands.
     3. Write separate raw-logit, GT-logit, and IoU figures.
 
     Parameters
@@ -1465,14 +1490,15 @@ def save_curves(frame: pd.DataFrame, directory: Path) -> None:
     names = {"global_logit": "Global target-class logit", "gt_logit": "GT target-region logit", "road_iou": "Target-class IoU"}
     for metric, title in names.items():
         fig, ax = plt.subplots(figsize=(7, 4.5))
-        for policy in ("top", "bottom", "random", "matched_random"):
+        for policy in ("top", "occlusion_top", "bottom", "random", "matched_random"):
             subset = frame[frame.policy == policy]
             if subset.empty:
                 continue
             agg = subset.groupby("budget")[metric].agg(["mean", "std"]).sort_index()
             x = agg.index.to_numpy(dtype=float)
             y = agg["mean"].to_numpy(dtype=float)
-            ax.plot(100 * x, y, marker="o", label=policy)
+            label = {"top": "Grad-CAM++ top", "occlusion_top": "Captum Occlusion top"}.get(policy, policy)
+            ax.plot(100 * x, y, marker="o", label=label)
             if subset.repeat.nunique() > 1:
                 std = agg["std"].fillna(0).to_numpy(dtype=float)
                 ax.fill_between(100 * x, y - std, y + std, alpha=0.16)
@@ -1513,16 +1539,16 @@ def colourise(class_map: NumpyClassMap, palette: NumpyPalette) -> NumpyRGB:
 def save_diagnostic(
     directory: Path, image: SingleImage, gt: ClassMap, original_pred: NumpyClassMap,
     cam: Optional[NumpyHeatmap], sensitivity: Optional[NumpyHeatmap],
-    preview: Dict[str, Tensor], tiles: Sequence[Tile], palette: NumpyPalette,
-    baseline_mode: BaselineMode,
+    previews: Dict[str, Dict[str, Tensor]], tiles: Sequence[Tile], palette: NumpyPalette,
+    baseline_mode: BaselineMode, patch_frame: pd.DataFrame,
 ) -> None:
-    """Write the eight-panel reference, attribution, and deletion comparison.
+    """Write a twelve-panel Grad-CAM++ versus Captum Occlusion diagnostic.
 
     Steps
     -----
-    1. Colorize the GT and original predictions alongside the input image.
-    2. Display CAM and signed occlusion evidence if available.
-    3. Highlight deleted top-ranked tiles and show the corresponding changed prediction.
+    1. Show the reference, GT, prediction, CAM, and both Occlusion effect maps.
+    2. Highlight the areas independently selected by the two importance rankings.
+    3. Compare deleted inputs and predictions at the same nominal area budget.
 
     Parameters
     ----------
@@ -1538,19 +1564,21 @@ def save_diagnostic(
         Numerical Grad-CAM++ heatmap, or None when not requested.
     sensitivity : Optional[NumpyHeatmap]
         Signed spatial occlusion attribution map.
-    preview : Dict[str, Tensor]
-        Saved top-first deleted images and their predicted class maps.
+    previews : Dict[str, Dict[str, Tensor]]
+        Saved top-first images, predictions, and selected indices for each ranking.
     tiles : Sequence[Tile]
-        Deterministic tile metadata spanning the input image.
+        Captum-defined window geometry shared by both rankings.
     palette : NumpyPalette
         RGB class-color lookup table from dataset configuration.
     baseline_mode : BaselineMode
         Replacement strategy used to create the displayed occluded input.
+    patch_frame : pd.DataFrame
+        Independent Captum tile effects used to rank Occlusion-selected regions.
 
     Returns
     -------
     None
-        Nothing; saves diagnostic.png in the case directory.
+        Nothing; saves the side-by-side comparison to diagnostic.png.
     """
     rgb = image[0].detach().cpu().permute(1, 2, 0).numpy()
     panels: List[Tuple[str, np.ndarray]] = [
@@ -1564,25 +1592,58 @@ def save_diagnostic(
         panels.append(("Grad-CAM++ (unavailable)", np.zeros_like(rgb)))
     if sensitivity is not None:
         v = max(float(np.max(np.abs(sensitivity))), 1e-9)
-        panels.append(("Signed sensitivity", plt.get_cmap("coolwarm")((sensitivity + v) / (2 * v))[..., :3]))
+        panels.append(("Captum sliding sensitivity", plt.get_cmap("coolwarm")((sensitivity + v) / (2 * v))[..., :3]))
     else:
         panels.append(("Sensitivity (not requested)", np.zeros_like(rgb)))
-    preview_indices = [int(k.split("_")[1]) for k in preview if k.startswith("image_")]
-    if preview_indices:
-        j = max(preview_indices)
-        visual = rgb.copy()
-        for tile_idx in preview[f"indices_{j}"].tolist():
-            t = tiles[tile_idx]
-            visual[t.y0:t.y1, t.x0:t.x1] = 0.65 * visual[t.y0:t.y1, t.x0:t.x1] + 0.35 * np.array([1, 0.2, 0.1])
-        panels.append(("Top-ranked deletion tiles", visual))
-        panels.append((
-            f"Occluded input ({baseline_mode})",
-            preview[f"image_{j}"][0].cpu().permute(1, 2, 0).numpy(),
-        ))
-        panels.append(("Occluded prediction", colourise(preview[f"prediction_{j}"].numpy(), palette)))
-    else:
-        panels.extend([(label, np.zeros_like(rgb)) for label in ("Selected tiles", "Occluded input", "Occluded prediction")])
-    fig, axs = plt.subplots(2, 4, figsize=(20, 8))
+
+    # Display exactly the signed scores that rank Captum's deletion policy.
+    # This avoids mistaking Grad-CAM++-ranked regions for Occlusion-ranked ones.
+    tile_scores = {
+        int(index): float(effect)
+        for index, effect in zip(patch_frame["index"], patch_frame["delta_global_logit"], strict=True)
+    }
+    effect_map = np.zeros(rgb.shape[:2], dtype=np.float32)
+    for tile in tiles:
+        effect_map[tile.y0:tile.y1, tile.x0:tile.x1] = tile_scores[tile.index]
+    magnitude = max(float(np.max(np.abs(effect_map))), 1e-9)
+    panels.append(("Independent Captum tile effects", plt.get_cmap("coolwarm")(
+        (effect_map + magnitude) / (2 * magnitude)
+    )[..., :3]))
+
+    # Use saved predictions from the same budget for both methods: recomputing
+    # a different preview budget would make the visual comparison misleading.
+    selected: Dict[str, Tuple[str, np.ndarray, np.ndarray, np.ndarray]] = {}
+    for policy, name in (("top", "Grad-CAM++"), ("occlusion_top", "Captum Occlusion")):
+        preview = previews.get(policy, {})
+        available = [int(key.split("_")[1]) for key in preview if key.startswith("image_")]
+        if not available:
+            selected[policy] = (name, np.zeros_like(rgb), np.zeros_like(rgb), np.zeros_like(rgb))
+            continue
+        index = max(available)
+        chosen = [int(i) for i in preview[f"indices_{index}"].tolist()]
+        mask_overlay = rgb.copy()
+        for tile_index in chosen:
+            tile = tiles[tile_index]
+            mask_overlay[tile.y0:tile.y1, tile.x0:tile.x1] = (
+                0.65 * mask_overlay[tile.y0:tile.y1, tile.x0:tile.x1]
+                + 0.35 * np.array([1, 0.2, 0.1])
+            )
+        fraction = 100 * sum(tiles[i].area for i in chosen) / (rgb.shape[0] * rgb.shape[1])
+        occluded_image = preview[f"image_{index}"][0].cpu().permute(1, 2, 0).numpy()
+        occluded_pred = colourise(preview[f"prediction_{index}"].numpy(), palette)
+        selected[policy] = (f"{name} ({fraction:.1f}%)", mask_overlay, occluded_image, occluded_pred)
+
+    cam_name, cam_selected, cam_input, cam_pred = selected["top"]
+    occ_name, occ_selected, occ_input, occ_pred = selected["occlusion_top"]
+    panels.extend([
+        (f"{cam_name} selected", cam_selected),
+        (f"{occ_name} selected", occ_selected),
+        (f"Grad-CAM++ deleted ({baseline_mode})", cam_input),
+        (f"Captum deleted ({baseline_mode})", occ_input),
+        ("Grad-CAM++ deletion prediction", cam_pred),
+        ("Captum deletion prediction", occ_pred),
+    ])
+    fig, axs = plt.subplots(3, 4, figsize=(20, 12))
     for axis, (title, array) in zip(axs.flat, panels, strict=True):
         axis.imshow(np.clip(array, 0, 1))
         axis.set_title(title)
@@ -1878,8 +1939,8 @@ def compute_summary(
     Steps
     -----
     1. Store original response and IoU values for the unique analyzed input.
-    2. Relate CAM ranks to independent tile effects using Spearman correlation.
-    3. Attach region distribution and progressive-deletion metrics when available.
+    2. Relate CAM ranks to independent effects and quantify top-tile overlap.
+    3. Attach region distribution and both ranking methods' deletion metrics.
 
     Parameters
     ----------
@@ -1906,6 +1967,17 @@ def compute_summary(
         result["tile_spearman"] = float(statistic.statistic)
         result["tile_spearman_pvalue"] = float(statistic.pvalue)
         top_tiles = sorted(tiles, key=lambda tile: -tile.cam_mean)[:max(1, math.ceil(0.1 * len(tiles)))]
+        importance = {
+            int(index): float(value)
+            for index, value in zip(patch_frame["index"], patch_frame["delta_global_logit"], strict=True)
+        }
+        captum_order = deletion_order(tiles, "occlusion_top", occlusion_effects=importance)
+        captum_top = set(captum_order[:len(top_tiles)])
+        # A high overlap legitimately yields similar deletion masks even when
+        # the methods use different importance scores.
+        result["top10_cam_occlusion_overlap_fraction"] = (
+            len(captum_top.intersection(tile.index for tile in top_tiles)) / len(top_tiles)
+        )
         for category in ("road_interior", "road_boundary", "non_road_context"):
             result[f"top10_tiles_{category}_fraction"] = sum(t.region == category for t in top_tiles) / len(top_tiles)
     if deletion_frame is not None:
@@ -1943,10 +2015,13 @@ def write_model_comparisons(output: Path, summaries: List[Dict[str, Any]], seed:
         keep="last",
     )
     comparisons = [
-        "original_road_iou", "tile_spearman",
+        "original_road_iou", "tile_spearman", "top10_cam_occlusion_overlap_fraction",
         "advantage_top_over_random_global_logit_10pct",
         "advantage_top_over_matched_random_global_logit_10pct",
         "advantage_top_over_random_road_iou_20pct",
+        "advantage_occlusion_over_gradcam_global_logit_10pct",
+        "advantage_occlusion_over_gradcam_global_logit_20pct",
+        "advantage_occlusion_over_gradcam_road_iou_20pct",
     ]
     comparisons = [column for column in comparisons if column in frame.columns]
     rows: List[Dict[str, Any]] = []
@@ -2327,18 +2402,18 @@ def run_deletion_artifacts(
     cam: NumpyHeatmap,
     original: InferenceMetrics,
     directory: Path,
-) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Tensor], List[Tile]]:
-    """Run CAM-ranked tile ablation and progressive deletion experiments.
+) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Dict[str, Tensor]], List[Tile]]:
+    """Compare Grad-CAM++ and Captum Occlusion deletion under equal budgets.
 
-    Deletion is the direct Grad-CAM++ faithfulness test: top-ranked regions are
-    destructively replaced and compared with low-ranked and random controls under
-    the same area budgets. A numerical CAM is required for every input.
+    Both rankings use the same Captum-generated tiles and replacement baseline.
+    Grad-CAM++ ranks by CAM evidence; Captum ranks by independently measured
+    signed target-logit drops. Existing bottom/random controls are retained.
 
     Steps
     -----
     1. Discover tile windows with Captum and measure each ablation through Captum.
-    2. Evaluate top, bottom, random, and road/location-matched deletion orders.
-    3. Save raw tables, deletion curves, and the strongest top-first preview artifacts.
+    2. Rank tiles separately by Grad-CAM++, Captum effect, and existing controls.
+    3. Save joined deletion curves and previews for both top-first methods.
 
     Parameters
     ----------
@@ -2361,12 +2436,12 @@ def run_deletion_artifacts(
 
     Returns
     -------
-    Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Tensor], List[Tile]]
-        Independent tile-effect table, progressive deletion table, diagnostic preview
-        tensors, and the tile grid.
+    Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Dict[str, Tensor]], List[Tile]]
+        Independent tile effects, all deletion trajectories, previews keyed by
+        ``top`` and ``occlusion_top``, and the shared Captum tile grid.
     """
-    # The same tile geometry is used for all policies so only ranking—not deleted
-    # area or patch shape—changes between Grad-CAM++ and control interventions.
+    # The same Captum tile geometry is used for every policy so differences in
+    # model response reflect ranking choice rather than patch dimensions.
     tiles = build_tiles(
         cam, gt, target_id, OcclusionConfiguration.TILE_SIZE,
         OcclusionConfiguration.INTERIOR_THRESHOLD, OcclusionConfiguration.PERTURBATIONS_PER_EVAL,
@@ -2385,13 +2460,22 @@ def run_deletion_artifacts(
     patch_frame.to_csv(directory / "tile_effects.csv", index=False)
 
     deletion_rows: List[Dict[str, Any]] = []
-    previews: Dict[str, Tensor] = {}
-    for policy in ("top", "bottom", "random", "matched_random"):
+    previews: Dict[str, Dict[str, Tensor]] = {}
+    # Reuse Captum's signed, independent logit changes; no additional forward
+    # evaluation is needed to build the Occlusion-based ranking.
+    occlusion_effects = {
+        int(index): float(effect)
+        for index, effect in zip(patch_frame["index"], patch_frame["delta_global_logit"], strict=True)
+    }
+    for policy in ("top", "occlusion_top", "bottom", "random", "matched_random"):
         repeats = OcclusionConfiguration.RANDOM_REPEATS if policy in ("random", "matched_random") else 1
         for repeat in range(repeats):
             # Use separated deterministic seeds so random controls are reproducible
             # without accidentally sharing the same permutation across repetitions.
-            order = deletion_order(tiles, policy, seed=OcclusionConfiguration.SEED + repeat * 7919)
+            order = deletion_order(
+                tiles, policy, seed=OcclusionConfiguration.SEED + repeat * 7919,
+                occlusion_effects=occlusion_effects,
+            )
             rows, preview = ordered_deletion(
                 model,
                 image,
@@ -2407,23 +2491,25 @@ def run_deletion_artifacts(
                 OcclusionConfiguration.PERTURBATIONS_PER_EVAL,
             )
             deletion_rows.extend(rows)
-            if policy == "top":
-                previews = preview
+            if policy in ("top", "occlusion_top"):
+                previews[policy] = preview
 
     deletion_frame = pd.DataFrame(deletion_rows)
     deletion_frame.to_csv(directory / "deletion.csv", index=False)
     save_curves(deletion_frame, directory)
 
-    if previews:
-        preview_indices = [
-            int(key.split("_")[1]) for key in previews if key.startswith("image_")
-        ]
+    for policy, preview in previews.items():
+        preview_indices = [int(key.split("_")[1]) for key in preview if key.startswith("image_")]
+        if not preview_indices:
+            continue
         preview_index = max(preview_indices)
-        preview_image = previews[f"image_{preview_index}"][0].cpu().permute(1, 2, 0).numpy()
-        plt.imsave(directory / "occluded_top.png", preview_image)
+        preview_image = preview[f"image_{preview_index}"][0].cpu().permute(1, 2, 0).numpy()
+        # Preserve the existing Grad-CAM++ filenames and add independent Captum
+        # counterparts so existing downstream result readers remain compatible.
+        plt.imsave(directory / f"occluded_{policy}.png", preview_image)
         np.save(
-            directory / "occluded_top_prediction.npy",
-            previews[f"prediction_{preview_index}"].numpy(),
+            directory / f"occluded_{policy}_prediction.npy",
+            preview[f"prediction_{preview_index}"].numpy(),
         )
 
     return patch_frame, deletion_frame, previews, tiles
@@ -2610,7 +2696,7 @@ def explain_cases_for_model(
     cam_index: CamIndex,
     palette: NumpyPalette,
 ) -> List[Dict[str, Any]]:
-    """Generate sliding occlusion and CAM-ranked deletion for one checkpoint.
+    """Generate sliding attribution and paired CAM/Captum deletions for one checkpoint.
 
     The checkpoint is loaded by main. Grouping repeated selection rows
     avoids recomputing the same image while retaining category provenance.
@@ -2619,8 +2705,8 @@ def explain_cases_for_model(
     -----
     1. Load each distinct image/mask pair once and skip missing target regions.
     2. Recover the exact Grad-CAM input and numerical CAM for each input mode.
-    3. Run sliding attribution and all deletion policies with one baseline.
-    4. Save diagnostics and summaries, releasing per-case tensors afterward.
+    3. Run both importance-ranked deletion policies with one shared baseline.
+    4. Save paired diagnostics and summaries, releasing per-case tensors afterward.
 
     Parameters
     ----------
@@ -2661,7 +2747,7 @@ def explain_cases_for_model(
     FileNotFoundError
         If a source image, mask, or saved CAM artifact cannot be found.
     ImportError
-        If the Captum dependency required for sliding attribution is unavailable.
+        If a model dependency required by the evaluation pipeline is unavailable.
     """
     from evaluate_performance import Configuration
     from explain_gradcam import load_single_sample
@@ -2723,7 +2809,7 @@ def explain_cases_for_model(
                 )
                 save_diagnostic(
                     directory, image, gt, original["prediction"][0],
-                    cam, sensitivity, previews, tiles, palette, baseline_mode,
+                    cam, sensitivity, previews, tiles, palette, baseline_mode, patch_frame,
                 )
                 case_record = build_case_record(
                     target_id, baseline_mode, model_name,
@@ -2854,7 +2940,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     print(f"Target class     : {CLASS_NAMES[target_id]} ({target_id})")
     print(f"Input mode       : {args.input_mode}")
     print(f"Baseline         : {baseline_mode}")
-    print("Experiments      : sliding + deletion")
+    print("Experiments      : Captum sliding + Grad-CAM++/Captum-ranked deletion")
     print(f"Output directory : {output_dir}")
 
     all_summaries: List[Dict[str, Any]] = []
