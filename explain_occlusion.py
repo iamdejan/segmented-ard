@@ -1466,42 +1466,101 @@ def save_heatmap(image: SingleImage, sensitivity: NumpyHeatmap, path: Path, titl
     plt.close(fig)
 
 
-def save_curves(frame: pd.DataFrame, directory: Path) -> None:
-    """Plot Grad-CAM++, Captum-ranked, and control deletion trajectories.
+def aggregate_deletion_curves(frame: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate the exact points and variability used in deletion plots.
 
     Steps
     -----
-    1. Aggregate repeated trials by deletion budget and policy.
-    2. Draw both explanation rankings and optional random-repeat variability bands.
-    3. Write separate raw-logit, GT-logit, and IoU figures.
+    1. Group individual deletion measurements by policy and nominal budget.
+    2. Compute metric means, sample standard deviations, and repeat counts.
+    3. Add percentage budgets and use zero variability where the sample
+       standard deviation is undefined, matching the plotted band convention.
 
     Parameters
     ----------
     frame : pd.DataFrame
-        DataFrame of tile effects, deletion records, or case selections.
+        Individual deletion records, including policy, repeat, budget,
+        actual_fraction, and the three metrics in METRIC_NAMES.
+
+    Returns
+    -------
+    pd.DataFrame
+        One row per policy and budget, with mean actual area, repeat count,
+        and metric means and standard deviations for CSV export and plotting.
+        Single-repeat groups have zero standard deviation by convention.
+
+    Raises
+    ------
+    KeyError
+        If a required grouping or measurement column is missing.
+    """
+    # Aggregate once so exported curve points cannot diverge from the plots.
+    curves = frame.groupby(["policy", "budget"], sort=True).agg(
+        repeats=("repeat", "nunique"),
+        actual_fraction_mean=("actual_fraction", "mean"),
+        global_logit_mean=("global_logit", "mean"),
+        global_logit_std=("global_logit", "std"),
+        gt_logit_mean=("gt_logit", "mean"),
+        gt_logit_std=("gt_logit", "std"),
+        road_iou_mean=("road_iou", "mean"),
+        road_iou_std=("road_iou", "std"),
+    ).reset_index()
+    curves.insert(2, "budget_pct", 100 * curves["budget"])
+    # Pandas uses sample standard deviation (ddof=1); singleton groups have
+    # no estimated variability and the existing plots use zero-width bands.
+    for metric in METRIC_NAMES:
+        column = f"{metric}_std"
+        curves[column] = curves[column].fillna(0.0)
+    return curves
+
+
+def save_curves(frame: pd.DataFrame, directory: Path) -> None:
+    """Export and plot Grad-CAM++, Captum-ranked, and control deletion curves.
+
+    Steps
+    -----
+    1. Aggregate repeated trials by deletion budget and policy.
+    2. Export the shared curve statistics to deletion_curves.csv.
+    3. Draw both explanation rankings and optional random-repeat variability bands.
+    4. Write separate raw-logit, GT-logit, and IoU figures.
+
+    Parameters
+    ----------
+    frame : pd.DataFrame
+        Individual deletion records for all policies, budgets, and repetitions.
     directory : Path
-        Directory for figures and artifacts of the current case.
+        Directory for figures and CSV artifacts of the current case.
 
     Returns
     -------
     None
-        Nothing; writes deletion-curve PNGs into the output directory.
+        Writes deletion_curves.csv and the three deletion-curve PNGs.
+
+    Raises
+    ------
+    KeyError
+        If the deletion records lack a required measurement column.
+    OSError
+        If the output files cannot be written.
     """
+    # Keep the raw deletion.csv separate; these statistics are the actual
+    # plot coordinates and sample-standard-deviation band widths.
+    curves = aggregate_deletion_curves(frame)
+    curves.to_csv(directory / "deletion_curves.csv", index=False)
     names = {"global_logit": "Global target-class logit", "gt_logit": "GT target-region logit", "road_iou": "Target-class IoU"}
     for metric, title in names.items():
         fig, ax = plt.subplots(figsize=(7, 4.5))
         for policy in ("top", "occlusion_top", "bottom", "random", "matched_random"):
-            subset = frame[frame.policy == policy]
+            subset = curves[curves.policy == policy].sort_values("budget")
             if subset.empty:
                 continue
-            agg = subset.groupby("budget")[metric].agg(["mean", "std"]).sort_index()
-            x = agg.index.to_numpy(dtype=float)
-            y = agg["mean"].to_numpy(dtype=float)
+            x = subset["budget_pct"].to_numpy(dtype=float)
+            y = subset[f"{metric}_mean"].to_numpy(dtype=float)
             label = {"top": "Grad-CAM++ top", "occlusion_top": "Captum Occlusion top"}.get(policy, policy)
-            ax.plot(100 * x, y, marker="o", label=label)
-            if subset.repeat.nunique() > 1:
-                std = agg["std"].fillna(0).to_numpy(dtype=float)
-                ax.fill_between(100 * x, y - std, y + std, alpha=0.16)
+            ax.plot(x, y, marker="o", label=label)
+            if subset["repeats"].max() > 1:
+                std = subset[f"{metric}_std"].to_numpy(dtype=float)
+                ax.fill_between(x, y - std, y + std, alpha=0.16)
         ax.set(xlabel="Nominal area occluded (%)", ylabel=title, title=f"Deletion: {title}")
         ax.grid(alpha=0.2)
         ax.legend()
@@ -2413,7 +2472,7 @@ def run_deletion_artifacts(
     -----
     1. Discover tile windows with Captum and measure each ablation through Captum.
     2. Rank tiles separately by Grad-CAM++, Captum effect, and existing controls.
-    3. Save joined deletion curves and previews for both top-first methods.
+    3. Save raw deletion records, aggregated curve CSV and plots, and previews.
 
     Parameters
     ----------
