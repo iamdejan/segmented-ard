@@ -628,14 +628,9 @@ To improve the feature extraction, data augmentation such as light noise, photom
 
 #v(2 * line_spacing)
 #heading(level: 2)[
-  #text(size: 12pt)[[WIP] Models Used and Knowledge Distillation Procedure]
+  #text(size: 12pt)[Models Used and Training Procedure]
 ]
 #v(2 * line_spacing)
-
-// TODO: state:
-// - loss functions.
-// - the random weight sampling.
-// - hyperparameters used during training.
 
 Since this study puts an emphasis on the distilled model, therefore both teacher and student models need to be defined as part of the study.
 
@@ -654,6 +649,45 @@ The teacher model will be an encoder-decoder model, with ResNet-18 as the backbo
 #v(2 * line_spacing)
 
 The student model will be an encoder-decoder model, with MobileNetV2 being the backbone. With only 3.6 million parameters, the latency time when conducting inference in MobileNetV2 is suitable for real-time use cases such as cruise control, whilst being able to store the knowledge distilled from the teacher model.
+
+#v(2 * line_spacing)
+#heading(level: 3)[
+  #text(size: 12pt)[Training]
+]
+#v(2 * line_spacing)
+
+This table presents the hyperparameters that will be used for the training process.
+\
+#set par(
+  justify: false,
+  spacing: line_spacing
+)
+#figure(
+  table(
+    columns: 2,
+    table.header(
+      [*Hyper-parameter*], [*Value*]
+    ),
+    [Learning rate (#sym.alpha)], [0.0001],
+    [Batch size], [8],
+    [Number of epochs], [20],
+    [Optimizer], [AdamW],
+    [Scheduler], [ReduceLROnPlateau],
+    [Weight decay (L2 Penalty)], [0.01],
+    [Random seed], [42],
+  ),
+  caption: [Hyperparameters used for training process.]
+)
+#set par(
+  justify: true,
+  spacing: 2 * line_spacing
+)
+
+// TODO dejan: mention about random weighted sampling
+
+In addition, the training process will include varied loss functions deemed necessary for this study. Non-robust teacher (T-NR-V5) will utilize a combination of Dice loss and focal loss. Focal loss introduced focusing parameter which help with imbalance class for the training process (Lin et al., 2018). Meanwhile, robust teacher (T-R-V5) will be using TRADES loss developed by H. Zhang et al. (2019). However, the TRADES loss will be combined with existing Dice loss and focal loss.
+
+Similar to non-robust teacher, non-robust students will
 
 #v(2 * line_spacing)
 #heading(level: 3)[
@@ -2913,7 +2947,7 @@ Another interesting point for discussion is that the student's robustness is in 
 
 Based on the results presented in @results-segmentation-performance, there is a clear tradeoff shown between non-robust students and robust students. In fact, the tradeoff also applies to non-robust teacher T-NR-V5 and robust teacher T-R-V5. For the teachers, pixel accuracy is degraded by 11.6%, micro IoU is degraded by 19.6%, mean IoU is degraded by 56%, and finally Dice score is degraded by 53.7%. For the students, the tradeoff is even starker. Between the best performing student (S-NR-V5) and the worst performing student (S-R-V2), pixel accuracy is degraded by 17.2%, micro IoU is degraded by 27.8%, mean IoU is degraded by 67%, and finally Dice score is degraded by 66.1%.
 
-There are at least two important factors for the high performance, especially for non-robust models. The first one is weighted random sampling. As noted in @results-class-proportion, there is a class imbalance, with some classes like road and building being overrepresented in the dataset compared to the rest of the class. The problem with imbalance class is that the decision boundary of the model can be skewed in favor of dominant classes. Weighted random sampling ensures that when the images are being sampled for training, the input images that contain minority classes are selected more often. The second factor is focal loss (Lin et al., 2018). Focal loss was originally developed to tackle the class imbalance problem on one-stage object detection task. Instead of sampling heuristics, focal loss works by adding focusing parameter, which according to Lin et al. is able to down-weight the contribution of easy examples during training and rapidly focus the model on hard examples. Even though this study focuses on semantic segmentation task, the same improvement still applies.
+There are at least two important factors for the high performance, especially for non-robust models. The first one is weighted random sampling. As noted in @results-class-proportion, there is a class imbalance, with some classes like road and building being overrepresented in the dataset compared to the rest of the class. The problem with imbalance class is that the decision boundary of the model can be skewed in favor of dominant classes. Weighted random sampling ensures that when the images are being sampled for training, the input images that contain minority classes are selected more often. The second factor is focal loss (Lin et al., 2018). Focal loss was originally developed to tackle the class imbalance problem on one-stage object detection task. Instead of sampling heuristics, focal loss works by adding focusing parameter, which according to Lin et al. is able to down-weight the contribution of easy examples during training and rapidly focus the model on hard examples. Even though this study focuses on semantic segmentation task, the same improvement is still visible in this study.
 
 These degradations across performance metrics can be attributed to the tradeoff between clean image performance and adversarial performance. Tsipras et al. (2019) pointed out that adversarial features in classification task can shift the weakly-correlated features into the other class, rendering the decision boundary less accurate compared to non-robust model. This is later confirmed and expanded by H. Zhang et al. (2019), who argued that robustness error is a combination of natural error and boundary error. The complications from the adversarial inputs make the decision boundary more difficult to decide, which in turn lower the accuracy. Although these two studies discussed the tradeoff for the classification task, however the results presented in this study confirmed the earlier observations. Because the contraction path of U-Net model in the implementation for this study, which is implemented by Segmentation Models Pytorch library by Iakubovskii (2019), resembles the ResNet and MobileNetV2 models used by Tsipras et al. and H. Zhang et al., the tradeoff mentioned in earlier studies are also applied here.
 
