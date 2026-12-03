@@ -683,11 +683,13 @@ This table presents the hyperparameters that will be used for the training proce
   spacing: 2 * line_spacing
 )
 
-// TODO dejan: mention about random weighted sampling
-
 In addition, the training process will include varied loss functions deemed necessary for this study. Non-robust teacher (T-NR-V5) will utilize a combination of Dice loss and focal loss. Focal loss introduced focusing parameter which help with imbalance class for the training process (Lin et al., 2018). Meanwhile, robust teacher (T-R-V5) will be using TRADES loss developed by H. Zhang et al. (2019). However, the TRADES loss will be combined with existing Dice loss and focal loss.
 
-Similar to non-robust teacher, non-robust students will
+Non-robust students will employ KL divergence loss, wrapped over natural loss (loss function used by non-robust teacher), which is a combination of Dice loss and focal loss, similar to the teacher. The only difference with robust students is the loss function will use adversarially robust distillation (Goldblum et al., 2020), also known as ARD, instead of KL divergence loss.
+
+Another aspect of the training to help with class imbalance is the weighted random sampling. Weighted random sampling enables the model to randomly pick input images with preference to the minority classes. The images that contain more minority classes, calculated by class weights, will be picked more often. This, in theory, should allow the model to properly segment classes that occur less often on an image.
+
+// TODO dejan: citation for weighted random sampling
 
 #v(2 * line_spacing)
 #heading(level: 3)[
