@@ -263,7 +263,11 @@ def global_mean_logits(logits: SegmentationLogits, class_id: int) -> BatchScores
 
 
 @jaxtyped(typechecker=beartype)
-def gt_region_logits(logits: SegmentationLogits, class_id: int, class_map: ClassMap) -> BatchScores:
+def gt_region_logits(
+    logits: SegmentationLogits,
+    class_id: int,
+    class_map: ClassMap,
+) -> BatchScores:
     """Score a class only at its fixed ground-truth pixels for secondary diagnosis.
 
     Steps
@@ -302,7 +306,11 @@ def gt_region_logits(logits: SegmentationLogits, class_id: int, class_map: Class
 
 
 @jaxtyped(typechecker=beartype)
-def target_iou(predictions: Union[ClassMap, BatchPredictions], class_map: ClassMap, class_id: int) -> BatchScores:
+def target_iou(
+    predictions: Union[ClassMap, BatchPredictions],
+    class_map: ClassMap,
+    class_id: int,
+) -> BatchScores:
     """Compute per-image target-class IoU while excluding ignored GT pixels.
 
     Steps
@@ -336,7 +344,12 @@ def target_iou(predictions: Union[ClassMap, BatchPredictions], class_map: ClassM
 
 @jaxtyped(typechecker=beartype)
 @torch.no_grad()
-def infer_metrics(model: nn.Module, images: BatchImage, class_map: ClassMap, class_id: int) -> InferenceMetrics:
+def infer_metrics(
+    model: nn.Module,
+    images: BatchImage,
+    class_map: ClassMap,
+    class_id: int,
+) -> InferenceMetrics:
     """Evaluate logits and segmentation quality for a batch of perturbations.
 
     Steps
@@ -382,7 +395,11 @@ def infer_metrics(model: nn.Module, images: BatchImage, class_map: ClassMap, cla
 
 
 @jaxtyped(typechecker=beartype)
-def make_score_forward(model: nn.Module, class_id: int, class_map: Optional[ClassMap] = None) -> Callable[[BatchImage], BatchScores]:
+def make_score_forward(
+    model: nn.Module,
+    class_id: int,
+    class_map: Optional[ClassMap] = None,
+) -> Callable[[BatchImage], BatchScores]:
     """Build a batch-safe scalar forward function for Captum.
 
     Steps
@@ -432,7 +449,11 @@ def make_score_forward(model: nn.Module, class_id: int, class_map: Optional[Clas
 
 
 @jaxtyped(typechecker=beartype)
-def gaussian_baseline(image: SingleImage, kernel_size: int, sigma: float) -> SingleImage:
+def gaussian_baseline(
+    image: SingleImage,
+    kernel_size: int,
+    sigma: float,
+) -> SingleImage:
     """Blur an RGB input to construct a structure-preserving replacement image.
 
     Steps
@@ -652,9 +673,15 @@ def replacement_baseline(
 
 @jaxtyped(typechecker=beartype)
 def sliding_occlusion(
-    model: nn.Module, image: SingleImage, class_id: int, class_map: ClassMap,
-    patch: Tuple[int, int], stride: Tuple[int, int], baseline: SingleImage,
-    batch_size: int, gt_target: bool = False,
+    model: nn.Module,
+    image: SingleImage,
+    class_id: int,
+    class_map: ClassMap,
+    patch: Tuple[int, int],
+    stride: Tuple[int, int],
+    baseline: SingleImage,
+    batch_size: int,
+    gt_target: bool = False,
 ) -> NumpyHeatmap:
     """Compute Captum sliding-window sensitivity for a selected class.
 
@@ -817,7 +844,10 @@ def road_boundary_mask(class_map: ClassMap, class_id: int) -> NumpyBoolMap:
 
 @jaxtyped(typechecker=beartype)
 def captum_tile_bounds(
-    height: int, width: int, tile_size: Tuple[int, int], batch_size: int,
+    height: int,
+    width: int,
+    tile_size: Tuple[int, int],
+    batch_size: int,
 ) -> List[Tuple[int, int, int, int]]:
     """Read nonoverlapping window bounds from Captum's own occlusion masks.
 
@@ -925,8 +955,12 @@ def captum_tile_bounds(
 
 @jaxtyped(typechecker=beartype)
 def build_tiles(
-    cam_map: NumpyHeatmap, class_map: ClassMap, class_id: int,
-    tile_size: Tuple[int, int], interior_threshold: float, batch_size: int,
+    cam_map: NumpyHeatmap,
+    class_map: ClassMap,
+    class_id: int,
+    tile_size: Tuple[int, int],
+    interior_threshold: float,
+    batch_size: int,
 ) -> List[Tile]:
     """Annotate Captum's nonoverlapping evaluation windows using CAM and GT.
 
@@ -989,7 +1023,11 @@ def build_tiles(
 
 @jaxtyped(typechecker=beartype)
 def selected_tile_mask(
-    tiles: Sequence[Tile], chosen: Sequence[int], height: int, width: int, device: torch.device,
+    tiles: Sequence[Tile],
+    chosen: Sequence[int],
+    height: int,
+    width: int,
+    device: torch.device,
 ) -> TensorBoolMap:
     """Combine Captum-defined windows into one cumulative deletion region.
 
@@ -1024,7 +1062,11 @@ def selected_tile_mask(
 
 
 @jaxtyped(typechecker=beartype)
-def apply_tiles(image: SingleImage, baseline: SingleImage, region_mask: TensorBoolMap) -> SingleImage:
+def apply_tiles(
+    image: SingleImage,
+    baseline: SingleImage,
+    region_mask: TensorBoolMap,
+) -> SingleImage:
     """Apply the union of Captum's selected windows to the reference image.
 
     Steps
@@ -1053,9 +1095,15 @@ def apply_tiles(image: SingleImage, baseline: SingleImage, region_mask: TensorBo
 
 @jaxtyped(typechecker=beartype)
 def tile_effects(
-    model: nn.Module, image: SingleImage, baseline: SingleImage, class_map: ClassMap,
-    class_id: int, tiles: Sequence[Tile], batch_size: int,
-    original: InferenceMetrics, tile_size: Tuple[int, int],
+    model: nn.Module,
+    image: SingleImage,
+    baseline: SingleImage,
+    class_map: ClassMap,
+    class_id: int,
+    tiles: Sequence[Tile],
+    batch_size: int,
+    original: InferenceMetrics,
+    tile_size: Tuple[int, int],
 ) -> pd.DataFrame:
     """Measure independent signed metrics using Captum Occlusion windows.
 
@@ -1308,7 +1356,12 @@ def deletion_order(
     raise ValueError(f"Unsupported deletion policy: {policy}")
 
 
-def selected_at_budget(tiles: Sequence[Tile], ranking: Sequence[int], fraction: float, total_area: int) -> List[int]:
+def selected_at_budget(
+    tiles: Sequence[Tile],
+    ranking: Sequence[int],
+    fraction: float,
+    total_area: int,
+) -> List[int]:
     """Choose whole tiles closest to a requested cumulative area budget.
 
     Steps
@@ -1348,9 +1401,18 @@ def selected_at_budget(tiles: Sequence[Tile], ranking: Sequence[int], fraction: 
 
 @jaxtyped(typechecker=beartype)
 def ordered_deletion(
-    model: nn.Module, image: SingleImage, baseline: SingleImage, class_map: ClassMap, class_id: int,
-    tiles: Sequence[Tile], order: Sequence[int], policy: str, repeat: int, budgets: Sequence[float],
-    original: InferenceMetrics, batch_size: int,
+    model: nn.Module,
+    image: SingleImage,
+    baseline: SingleImage,
+    class_map: ClassMap,
+    class_id: int,
+    tiles: Sequence[Tile],
+    order: Sequence[int],
+    policy: str,
+    repeat: int,
+    budgets: Sequence[float],
+    original: InferenceMetrics,
+    batch_size: int,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Tensor]]:
     """Evaluate cumulative area-controlled deletions for one tile ranking.
 
@@ -1494,7 +1556,12 @@ def auc_curves(frame: pd.DataFrame) -> Dict[str, float]:
 
 
 @jaxtyped(typechecker=beartype)
-def save_heatmap(image: SingleImage, sensitivity: NumpyHeatmap, path: Path, title: str) -> None:
+def save_heatmap(
+    image: SingleImage,
+    sensitivity: NumpyHeatmap,
+    path: Path,
+    title: str,
+) -> None:
     """Save a signed occlusion map and an aligned input overlay.
 
     Steps
@@ -1665,10 +1732,17 @@ def colourise(class_map: NumpyClassMap, palette: NumpyPalette) -> NumpyRGB:
 
 @jaxtyped(typechecker=beartype)
 def save_diagnostic(
-    directory: Path, image: SingleImage, gt: ClassMap, original_pred: NumpyClassMap,
-    cam: Optional[NumpyHeatmap], sensitivity: Optional[NumpyHeatmap],
-    previews: Dict[str, Dict[str, Tensor]], tiles: Sequence[Tile], palette: NumpyPalette,
-    baseline_mode: BaselineMode, patch_frame: pd.DataFrame,
+    directory: Path,
+    image: SingleImage,
+    gt: ClassMap,
+    original_pred: NumpyClassMap,
+    cam: Optional[NumpyHeatmap],
+    sensitivity: Optional[NumpyHeatmap],
+    previews: Dict[str, Dict[str, Tensor]],
+    tiles: Sequence[Tile],
+    palette: NumpyPalette,
+    baseline_mode: BaselineMode,
+    patch_frame: pd.DataFrame,
 ) -> None:
     """Write a twelve-panel Grad-CAM++ versus Captum Occlusion diagnostic.
 
@@ -1846,7 +1920,11 @@ def load_cam_index(manifest_path: Path, root: Path) -> Dict[Tuple[str, str, int,
 
 
 @jaxtyped(typechecker=beartype)
-def load_cam_data(record: Dict[str, Any], root: Path, shape: Tuple[int, int]) -> NumpyHeatmap:
+def load_cam_data(
+    record: Dict[str, Any],
+    root: Path,
+    shape: Tuple[int, int],
+) -> NumpyHeatmap:
     """Read the precise numerical CAM rather than a color-rendered PNG.
 
     Steps
@@ -1919,7 +1997,10 @@ def manifest_input_fields(mode: str) -> Tuple[str, str]:
 
 @jaxtyped(typechecker=beartype)
 def load_reference_input(
-    record: Optional[Dict[str, Any]], clean: SingleImage, mode: str, root: Path,
+    record: Optional[Dict[str, Any]],
+    clean: SingleImage,
+    mode: str,
+    root: Path,
 ) -> SingleImage:
     """Recover the exact saved tensor that Grad-CAM++ originally explained.
 
@@ -2026,7 +2107,11 @@ def load_reference_input(
     return cast(SingleImage, result)
 
 
-def save_csv_upsert(path: Path, rows: List[Dict[str, Any]], keys: Sequence[str]) -> None:
+def save_csv_upsert(
+    path: Path,
+    rows: List[Dict[str, Any]],
+    keys: Sequence[str],
+) -> None:
     """Maintain a deduplicated CSV manifest across repeated runs.
 
     Steps
@@ -2059,8 +2144,11 @@ def save_csv_upsert(path: Path, rows: List[Dict[str, Any]], keys: Sequence[str])
 
 @jaxtyped(typechecker=beartype)
 def compute_summary(
-    case: Dict[str, Any], original: InferenceMetrics, patch_frame: Optional[pd.DataFrame],
-    deletion_frame: Optional[pd.DataFrame], tiles: Sequence[Tile],
+    case: Dict[str, Any],
+    original: InferenceMetrics,
+    patch_frame: Optional[pd.DataFrame],
+    deletion_frame: Optional[pd.DataFrame],
+    tiles: Sequence[Tile],
 ) -> Dict[str, Any]:
     """Summarize one source image and checkpoint without duplicating case selections.
 
@@ -2113,7 +2201,11 @@ def compute_summary(
     return result
 
 
-def write_model_comparisons(output: Path, summaries: List[Dict[str, Any]], seed: int) -> None:
+def write_model_comparisons(
+    output: Path,
+    summaries: List[Dict[str, Any]],
+    seed: int,
+) -> None:
     """Aggregate unique-image results and paired model contrasts.
 
     Steps
