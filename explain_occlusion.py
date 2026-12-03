@@ -1160,17 +1160,20 @@ def tile_effects(
 
 
 def deletion_order(
-    tiles: Sequence[Tile], policy: str, seed: int = 0,
+    tiles: Sequence[Tile],
+    policy: str,
+    seed: int = 0,
     occlusion_effects: Optional[Dict[int, float]] = None,
 ) -> List[int]:
     """Rank Captum windows by Grad-CAM++, occlusion effect, or control policy.
 
     Steps
     -----
-    1. Sort by CAM for the existing top/bottom policies, or signed target-logit
-       drop for the new Captum Occlusion policy.
-    2. Use independent seeded permutations for the plain random control.
-    3. Match CAM-ranked road coverage and vertical band for the spatial control.
+    1. Rank by mean Grad-CAM++ activation (top/bottom) or the signed global-logit
+       drop measured by independent Captum ablations (occlusion_top).
+    2. Generate a seeded, uniformly random tile permutation for the random control.
+    3. Greedily sample near-matching tiles by GT road fraction, vertical band,
+       and tile area for the matched_random control.
 
     Parameters
     ----------
@@ -1179,7 +1182,8 @@ def deletion_order(
     policy : str
         Deletion ranking policy (top, occlusion_top, bottom, random, or matched_random).
     seed : int
-        Random seed controlling repeatable ordering or bootstrap sampling.
+        Random seed controlling reproducible random permutations or matched
+        sampling without replacement.
     occlusion_effects : Optional[Dict[int, float]]
         Per-tile signed global-logit drops recorded by Captum's independent
         ablation. Required only for ``occlusion_top``.
@@ -1193,11 +1197,44 @@ def deletion_order(
     ------
     ValueError
         If the ranking policy is unsupported or Captum effects are missing/nonfinite.
+
+    Notes
+    -----
+    The ranking is fixed before cumulative deletion and shared across all
+    budgets of one repetition. The primary faithfulness endpoint is the
+    global target-class raw logit, which matches the Grad-CAM++ target.
+    Fixed-GT-region logits and road IoU are complementary task diagnostics.
+    The policy comparisons support conclusions conditional on the input,
+    tile geometry, area budget, and replacement baseline; they do not prove
+    that an explanation is universally faithful.
     """
     rng = np.random.default_rng(seed)
     indices = np.arange(len(tiles))
+
+    # Deletion ranking policies: experimental purpose and interpretation
+    # ------------------------------------------------------------------
+    # TOP -- Grad-CAM++ most-relevant-first (primary faithfulness experiment).
+    # Remove tiles in descending order of their mean CAM activation, using
+    # the original numerical heatmap. If the heatmap ranks positive evidence
+    # faithfully, deleting these tiles should generally suppress the explained
+    # global target logit more than deleting low-CAM or control tiles at the
+    # same actual area. GT-region logit and road IoU show whether the effect
+    # also matters for segmentation. Unchanged IoU alone does not invalidate
+    # the heatmap: logits can change without changing the argmax prediction.
     if policy == "top":
         return sorted(indices.tolist(), key=lambda i: (-tiles[i].cam_mean, i))
+
+    # OCCLUSION_TOP -- Captum perturbation-based attribution comparator.
+    # Rank by the signed global-logit drop (original minus independently
+    # occluded score), not the CAM or absolute change. A positive drop is
+    # evidence that replacing the tile suppressed the target under this
+    # baseline; negative drops indicate the opposite. Comparing with top
+    # measures whether a different attribution ranking selects more
+    # disruptive regions. This is not an independent ground truth or a
+    # guaranteed upper bound: it ranks using the same target later evaluated,
+    # depends on the replacement baseline, and ignores interactions between
+    # jointly deleted tiles. A larger drop than top does not by itself
+    # establish that Grad-CAM++ is unfaithful.
     if policy == "occlusion_top":
         if (occlusion_effects is None
                 or set(occlusion_effects) != set(indices.tolist())
@@ -1206,16 +1243,48 @@ def deletion_order(
         # Positive drops identify regions whose removal suppresses the target
         # logit most. Preserve the sign rather than ranking absolute changes.
         return sorted(indices.tolist(), key=lambda i: (-occlusion_effects[i], i))
+
+    # BOTTOM -- Grad-CAM++ least-relevant-first (reverse-ranking control).
+    # Remove tiles in ascending order of mean CAM activation. Compare top
+    # against bottom to test whether the heatmap discriminates more from
+    # less influential regions. A faithful positive-evidence ranking should
+    # generally yield a larger target-logit drop for top. Low CAM activation
+    # does not prove irrelevance: context, negative evidence, redundancy,
+    # and tile interactions can still affect the model. This control also
+    # need not match the road coverage or spatial location of top.
     if policy == "bottom":
         return sorted(indices.tolist(), key=lambda i: (tiles[i].cam_mean, i))
+
+    # RANDOM -- attribution-independent, unrestricted deletion control.
+    # Uniformly permute all tiles without replacement, then use the same area
+    # budgets as top. This estimates how much damage arbitrary corruption
+    # causes without using CAM, Captum effects, or semantic location. Compare
+    # top with the mean and variability across seeded random repeats. If
+    # random is more damaging, top has not demonstrated an advantage over
+    # this control under the tested intervention; this alone does not prove
+    # unfaithfulness because the spatial layout and road coverage may differ.
     if policy == "random":
         return rng.permutation(indices).tolist()
+
+    # MATCHED_RANDOM -- road-coverage and position-matched random control.
+    # For each top-ranked reference tile, randomly choose an unused candidate
+    # close in GT road fraction, coarse vertical band, and pixel area. This
+    # tests whether the CAM ranking adds useful information beyond selecting
+    # road-rich tiles or tiles at typical road locations in the scene.
+    # A larger target-logit drop for top supports that added value. Matching
+    # is greedy and approximate, not exact: boundary fraction, horizontal
+    # position, adjacency and spatial dispersion are not matched. The same
+    # reference tile or another high-CAM tile can be chosen, so this is not
+    # a disjoint, low-CAM control. Check actual area, GT road coverage and
+    # boundary coverage in deletion.csv when interpreting the comparison.
     if policy == "matched_random":
         top = deletion_order(tiles, "top")
         available = set(range(len(tiles)))
         chosen: List[int] = []
-        # Greedy matching by road fraction and vertical position; random selection
-        # among the closest available matches. Never use the measured tile effects.
+        # Greedy matching by road fraction, vertical band and area reduces
+        # coarse semantic/spatial confounding without using measured tile effects.
+        # Sample uniformly among candidates within 0.10 of the minimum cost,
+        # then remove the chosen tile to preserve a permutation without repeats.
         for _pos, reference_idx in enumerate(top):
             reference = tiles[reference_idx]
             scores = []
@@ -1224,8 +1293,8 @@ def deletion_order(
                 cost = (abs(candidate.road_fraction - reference.road_fraction)
                         + 0.25 * abs(candidate.vertical_band - reference.vertical_band)
                         + 0.05 * abs(candidate.area - reference.area) / max(1, reference.area))
-                # Avoid selecting the same top tile when a comparably matched
-                # alternative exists. This is a soft preference, not a constraint.
+                # Penalize selecting the reference tile itself, without excluding
+                # it: the candidate tolerance can still admit that tile.
                 if candidate_idx == reference_idx:
                     cost += 0.1
                 scores.append((cost, candidate_idx))
@@ -2526,6 +2595,15 @@ def run_deletion_artifacts(
         int(index): float(effect)
         for index, effect in zip(patch_frame["index"], patch_frame["delta_global_logit"], strict=True)
     }
+    # Evaluate each fixed ranking at identical nominal area budgets and with
+    # the same replacement image. Deterministic attribution rankings need one
+    # run; random controls need repeated orders to estimate mask variability.
+    # Those repeats are not independent source images or dataset-level evidence.
+    # Compare actual_fraction (whole tiles can round the requested budget),
+    # global-logit drops first, and GT-region logits / IoU as secondary outcomes.
+    # Positive original-minus-occluded deltas mean the metric decreased.
+    # Deletion curves can be nonmonotonic because combined perturbations
+    # interact; compare the trajectories rather than just the final budget.
     for policy in ("top", "occlusion_top", "bottom", "random", "matched_random"):
         repeats = OcclusionConfiguration.RANDOM_REPEATS if policy in ("random", "matched_random") else 1
         for repeat in range(repeats):
