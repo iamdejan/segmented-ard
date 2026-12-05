@@ -687,9 +687,7 @@ In addition, the training process will include varied loss functions deemed nece
 
 Non-robust students will employ KL divergence loss, wrapped over natural loss (loss function used by non-robust teacher), which is a combination of Dice loss and focal loss, similar to the teacher. The only difference with robust students is the loss function will use adversarially robust distillation (Goldblum et al., 2020), also known as ARD, instead of KL divergence loss.
 
-Another aspect of the training to help with class imbalance is the weighted random sampling. Weighted random sampling enables the model to randomly pick input images with preference to the minority classes. The images that contain more minority classes, calculated by class weights, will be picked more often. This, in theory, should allow the model to properly segment classes that occur less often on an image.
-
-// TODO dejan: citation for weighted random sampling
+Another aspect of the training to help with class imbalance is the weighted random sampling. Weighted random sampling enables the model to randomly pick input images with preference to the minority classes. The images that contain more minority classes, calculated by class weights, will be picked more often (Hughes, 2022; PyTorch Foundation, 2020). This should allow the model to properly segment classes that occur less often on an image.
 
 #v(2 * line_spacing)
 #heading(level: 3)[
@@ -3075,6 +3073,8 @@ He, K., Zhang, X., Ren, S., & Sun, J. (2015). Deep residual learning for image r
 
 Hinton, G., Vinyals, O., & Dean, J. (2015). Distilling the knowledge in a neural network. _arXiv (Cornell University)_. https://doi.org/10.48550/arxiv.1503.02531
 
+Hughes, C. (2022, August 30). _Demystifying PyTorch's WeightedRandomSampler by example_. Towards Data Science. Retrieved December 5, 2026, from https://towardsdatascience.com/demystifying-pytorchs-weightedrandomsampler-by-example-a68aceccb452/
+
 Iakubovskii, P. (2019). _Segmentation models PyTorch_ [Computer software]. GitHub. https://github.com/qubvel/segmentation_models.pytorch
 
 Kargin, A., & Petrenko, T. (2023). Knowledge distillation for autonomous intelligent unmanned system. In _Studies in computational intelligence_ (pp. 193-230). https://doi.org/10.1007/978-3-031-32095-8_7
@@ -3110,6 +3110,8 @@ Muhammad, A., & Bae, S. (2022). A survey on Efficient Methods for Adversarial Ro
 Noh, H., Hong, S., & Han, B. (2015). Learning Deconvolution Network for Semantic Segmentation. In _ICCV '15: Proceedings of the 2015 IEEE International Conference on Computer Vision (ICCV)_ (pp. 1520-1528). https://doi.org/10.1109/iccv.2015.178
 
 Park, S., Rakha, H., Ahn, K., & Moran, K. (2013). Fuel economy impacts of manual, conventional cruise control, and predictive Eco-Cruise control driving. _International Journal of Transportation Science and Technology_, _2_(3), 227-242. https://doi.org/10.1260/2046-0430.2.3.227
+
+PyTorch Foundation. (2020, July 7). _torch.utils.data_. PyTorch 2.10 Documentation. Retrieved December 5, 2026, from https://docs.pytorch.org/docs/2.10/data.html#torch.utils.data.WeightedRandomSampler
 
 Qiao, Y., Sathyanarayana, N. B., Shi, C., He, Z., Wang, T., & Hou, T. (2026). A survey on adversarial machine learning: Attacks, defenses, real-world applications, and future research directions. _Neurocomputing_, _671_, 132670. https://doi.org/10.1016/j.neucom.2026.132670
 
