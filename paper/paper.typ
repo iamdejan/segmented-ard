@@ -2953,7 +2953,7 @@ One interesting finding from this study is the performance of the student is not
 
 #v(2 * line_spacing)
 #heading(level: 3)[
-  #text(size: 12pt)[[WIP] Problem with Segmentation Boundaries]
+  #text(size: 12pt)[Problem with Segmentation Boundaries]
 ]
 #v(2 * line_spacing)
 
@@ -2964,9 +2964,7 @@ Despite the models' ability to segment objects, in particular road, all models s
   caption: [Grad-CAM++ heatmap on High IoU example, using S-R-V1 as the model.]
 )
 
-One reason could be attributed to input image downscaling applied during training process. The downscaling process not only reduce the model's capability to segment exteremely rare classes, but it also causes the model to struggle in boundary segments. One of possible explanation is that the downscaling reduces important pixels necessary for the boundary detection, while another explanation revolves around the similarity of the color of different segments.
-
-// TODO dejan: citation needed
+One reason could be attributed to input image downscaling applied during training process. The downscaling process not only reduce the model's capability to segment exteremely rare classes, but it also reduces spatial information required to distinguish different classes. Another factor revolves around the similarity of the color of different segments, since different segments may exhibit similar color. Without surrounding context required to understand the segmentation, all models presented in this study generally struggle with segmentation boundaries.
 
 #v(2 * line_spacing)
 #heading(level: 2)[
