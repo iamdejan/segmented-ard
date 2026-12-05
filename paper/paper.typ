@@ -2937,8 +2937,6 @@ However, by comparing the ASR of the students and the robust model, it can be de
 
 Another interesting point for discussion is that the student's robustness is in any way not related to the robustness of the teacher. S-R-V1, which is distilled from non-robust teacher T-NR-V5, has lower pixel accuracy ASR of 16.47%, compared to S-R-V2 (distilled from a robust teacher T-R-V5) which has pixel accuracy ASR of 22.38%. Even though the mean IoU and Dice score ASR are lower for S-R-V2 (meaning that S-R-V2 is comparatively more robust), student model distilled from non-robust teacher has a relatively robust result. Moreover, comparing the robustness results between S-NR-V5 (using regular, non-robust knowledge distillation technique from a non-robust teacher T-NR-V5) and S-NR-V6 (using regular, non-robust knowledge distillation technique from a robust teacher T-R-V5), both student models yield attack successful rate of more than 90% on each metric. This is consistent with results presented by Goldblum et al. (2020). Goldblum et al. in their study stated that ARD is able to create robust students from teachers whose robustness failed to transfer during distillation process. In this study, even student distilled from non-robust teacher is still able to withstand adversarial attack. ARD and Segmented-ARD enable this mechanism by minimizing discrepancies between the outputs of the teacher on clean images and the outputs of the student on adversarial images.
 
-// TODO: explain about the problem that the models exhibit, which is to detect edges / boundaries between segments.
-
 #v(2 * line_spacing)
 #heading(level: 2)[
   #text(size: 12pt)[Segmentation Performance Tradeoff]
@@ -2952,6 +2950,23 @@ There are at least two important factors for the high performance, especially fo
 These degradations across performance metrics can be attributed to the tradeoff between clean image performance and adversarial performance. Tsipras et al. (2019) pointed out that adversarial features in classification task can shift the weakly-correlated features into the other class, rendering the decision boundary less accurate compared to non-robust model. This is later confirmed and expanded by H. Zhang et al. (2019), who argued that robustness error is a combination of natural error and boundary error. The complications from the adversarial inputs make the decision boundary more difficult to decide, which in turn lower the accuracy. Although these two studies discussed the tradeoff for the classification task, however the results presented in this study confirmed the earlier observations. Because the contraction path of U-Net model in the implementation for this study, which is implemented by Segmentation Models Pytorch library by Iakubovskii (2019), resembles the ResNet and MobileNetV2 models used by Tsipras et al. and H. Zhang et al., the tradeoff mentioned in earlier studies are also applied here.
 
 One interesting finding from this study is the performance of the student is not correlated with the performance of the teacher. From @accumulated-performance-results-teacher-non-robust-vs-students and @accumulated-performance-results-teacher-robust-vs-students, it is apparent that the performance of the student is more affected by the distillation technique applied to the student models themselves. Non-robust students (S-NR-V5 and S-NR-V6) are able to achieve pixel accuracy above 0.9 and micro IoU above 0.8, despite the former is distilled from a non-robust teacher and the later is distilled from a robust teacher. In contrast, robust students (S-R-V1 and S-R-V2) cannot achieve 0.9 pixel accuracy, and they also cannot achieve 0.75 micro IoU. This is a strong proof that not only tradeoffs exist between performance and robustness, but also this is linked to the discussion in @discussion-comparison-of-robustness-between-models, where the teacher's robustness is irrelevant to the student's robustness.
+
+#v(2 * line_spacing)
+#heading(level: 3)[
+  #text(size: 12pt)[[WIP] Problem with Segmentation Boundaries]
+]
+#v(2 * line_spacing)
+
+Despite the models' ability to segment objects, in particular road, all models seem to suffer from boundary problem. Segmentation boundary problem is a problem to detect the proper boundaries between segments. Based on observations, sometimes the models, whether robust or non-robust, seem unable to differentiate between road and sidewalk. A similar struggle is detected between road segment and car's engine hood. Sometimes, the color of the vehicle's engine hood or the color of the sidewalks can be quite similar with the color of the road, even though human eyes are able to distinguish both objects. And as Grad-CAM++ heatmap shows in the image below, the model's heatmap (in this case S-R-V1) shows that the road barriers are considered as part of the road itself, even though its contribution is not as high as the actual road segments.
+
+#figure(
+  image("gradcam_heatmap_high_iou_use_case.png"),
+  caption: [Grad-CAM++ heatmap on High IoU example, using S-R-V1 as the model.]
+)
+
+One reason could be attributed to input image downscaling applied during training process. The downscaling process not only reduce the model's capability to segment exteremely rare classes, but it also causes the model to struggle in boundary segments. One of possible explanation is that the downscaling reduces important pixels necessary for the boundary detection, while another explanation revolves around the similarity of the color of different segments.
+
+// TODO dejan: citation needed
 
 #v(2 * line_spacing)
 #heading(level: 2)[
