@@ -628,14 +628,9 @@ To improve the feature extraction, data augmentation such as light noise, photom
 
 #v(2 * line_spacing)
 #heading(level: 2)[
-  #text(size: 12pt)[[WIP] Models Used and Knowledge Distillation Procedure]
+  #text(size: 12pt)[Models Used and Training Procedure]
 ]
 #v(2 * line_spacing)
-
-// TODO: state:
-// - loss functions.
-// - the random weight sampling.
-// - hyperparameters used during training.
 
 Since this study puts an emphasis on the distilled model, therefore both teacher and student models need to be defined as part of the study.
 
@@ -654,6 +649,45 @@ The teacher model will be an encoder-decoder model, with ResNet-18 as the backbo
 #v(2 * line_spacing)
 
 The student model will be an encoder-decoder model, with MobileNetV2 being the backbone. With only 3.6 million parameters, the latency time when conducting inference in MobileNetV2 is suitable for real-time use cases such as cruise control, whilst being able to store the knowledge distilled from the teacher model.
+
+#v(2 * line_spacing)
+#heading(level: 3)[
+  #text(size: 12pt)[Training]
+]
+#v(2 * line_spacing)
+
+This table presents the hyperparameters that will be used for the training process.
+\
+#set par(
+  justify: false,
+  spacing: line_spacing
+)
+#figure(
+  table(
+    columns: 2,
+    table.header(
+      [*Hyper-parameter*], [*Value*]
+    ),
+    [Learning rate (#sym.alpha)], [0.0001],
+    [Batch size], [8],
+    [Number of epochs], [20],
+    [Optimizer], [AdamW],
+    [Scheduler], [ReduceLROnPlateau],
+    [Weight decay (L2 Penalty)], [0.01],
+    [Random seed], [42],
+  ),
+  caption: [Hyperparameters used for training process.]
+)
+#set par(
+  justify: true,
+  spacing: 2 * line_spacing
+)
+
+In addition, the training process will include varied loss functions deemed necessary for this study. Non-robust teacher (T-NR-V5) will utilize a combination of Dice loss and focal loss for clean (non-perturbed) input images. Focal loss introduced a new machanism called focusing parameter to help with class imbalance present in the dataset (Lin et al., 2018). Both Dice loss and focal loss will contribute equally for T-NR-V5. Meanwhile, robust teacher (T-R-V5) will use TRADES loss developed by H. Zhang et al. (2019). The TRADES loss will wrap existing natural loss function used by clean input images.
+
+As for the student models, non-robust students (S-NR-V5 and S-NR-V6) will employ KL divergence loss wrapped over natural loss (loss function used by non-robust teacher). Meanwhile, robust students will use adversarially robust distillation (Goldblum et al., 2020), also known as ARD, instead of KL divergence loss. ARD allows student models to instill robustness during distillation process.
+
+Another aspect of the training to help with class imbalance is the weighted random sampling. Weighted random sampling enables the model to randomly pick input images with preference to the minority classes. The images that contain more minority classes, calculated by class weights, will be picked more often (Hughes, 2022; PyTorch Foundation, 2020). This should allow the model to properly segment classes that occur less often on an image.
 
 #v(2 * line_spacing)
 #heading(level: 3)[
@@ -2913,7 +2947,7 @@ Another interesting point for discussion is that the student's robustness is in 
 
 Based on the results presented in @results-segmentation-performance, there is a clear tradeoff shown between non-robust students and robust students. In fact, the tradeoff also applies to non-robust teacher T-NR-V5 and robust teacher T-R-V5. For the teachers, pixel accuracy is degraded by 11.6%, micro IoU is degraded by 19.6%, mean IoU is degraded by 56%, and finally Dice score is degraded by 53.7%. For the students, the tradeoff is even starker. Between the best performing student (S-NR-V5) and the worst performing student (S-R-V2), pixel accuracy is degraded by 17.2%, micro IoU is degraded by 27.8%, mean IoU is degraded by 67%, and finally Dice score is degraded by 66.1%.
 
-There are at least two important factors for the high performance, especially for non-robust models. The first one is weighted random sampling. As noted in @results-class-proportion, there is a class imbalance, with some classes like road and building being overrepresented in the dataset compared to the rest of the class. The problem with imbalance class is that the decision boundary of the model can be skewed in favor of dominant classes. Weighted random sampling ensures that when the images are being sampled for training, the input images that contain minority classes are selected more often. The second factor is focal loss (Lin et al., 2018). Focal loss was originally developed to tackle the class imbalance problem on one-stage object detection task. Instead of sampling heuristics, focal loss works by adding focusing parameter, which according to Lin et al. is able to down-weight the contribution of easy examples during training and rapidly focus the model on hard examples. Even though this study focuses on semantic segmentation task, the same improvement still applies.
+There are at least two important factors for the high performance, especially for non-robust models. The first one is weighted random sampling. As noted in @results-class-proportion, there is a class imbalance, with some classes like road and building being overrepresented in the dataset compared to the rest of the class. The problem with imbalance class is that the decision boundary of the model can be skewed in favor of dominant classes. Weighted random sampling ensures that when the input images are being sampled for training, the input images that contain minority classes are selected more often as long as the class weights are provided (Hughes, 2022; PyTorch Foundation, 2020). The second factor is focal loss (Lin et al., 2018). Focal loss was originally developed to tackle the class imbalance problem on one-stage object detection task. Instead of sampling heuristics, focal loss works by adding focusing parameter, which according to Lin et al. is able to down-weight the contribution of easy examples during training and rapidly focus the model on hard examples. Even though this study focuses on semantic segmentation task, the same improvement is still visible in this study.
 
 These degradations across performance metrics can be attributed to the tradeoff between clean image performance and adversarial performance. Tsipras et al. (2019) pointed out that adversarial features in classification task can shift the weakly-correlated features into the other class, rendering the decision boundary less accurate compared to non-robust model. This is later confirmed and expanded by H. Zhang et al. (2019), who argued that robustness error is a combination of natural error and boundary error. The complications from the adversarial inputs make the decision boundary more difficult to decide, which in turn lower the accuracy. Although these two studies discussed the tradeoff for the classification task, however the results presented in this study confirmed the earlier observations. Because the contraction path of U-Net model in the implementation for this study, which is implemented by Segmentation Models Pytorch library by Iakubovskii (2019), resembles the ResNet and MobileNetV2 models used by Tsipras et al. and H. Zhang et al., the tradeoff mentioned in earlier studies are also applied here.
 
@@ -3039,6 +3073,8 @@ He, K., Zhang, X., Ren, S., & Sun, J. (2015). Deep residual learning for image r
 
 Hinton, G., Vinyals, O., & Dean, J. (2015). Distilling the knowledge in a neural network. _arXiv (Cornell University)_. https://doi.org/10.48550/arxiv.1503.02531
 
+Hughes, C. (2022, August 30). _Demystifying PyTorch's WeightedRandomSampler by example_. Towards Data Science. Retrieved December 5, 2026, from https://towardsdatascience.com/demystifying-pytorchs-weightedrandomsampler-by-example-a68aceccb452/
+
 Iakubovskii, P. (2019). _Segmentation models PyTorch_ [Computer software]. GitHub. https://github.com/qubvel/segmentation_models.pytorch
 
 Kargin, A., & Petrenko, T. (2023). Knowledge distillation for autonomous intelligent unmanned system. In _Studies in computational intelligence_ (pp. 193-230). https://doi.org/10.1007/978-3-031-32095-8_7
@@ -3074,6 +3110,8 @@ Muhammad, A., & Bae, S. (2022). A survey on Efficient Methods for Adversarial Ro
 Noh, H., Hong, S., & Han, B. (2015). Learning Deconvolution Network for Semantic Segmentation. In _ICCV '15: Proceedings of the 2015 IEEE International Conference on Computer Vision (ICCV)_ (pp. 1520-1528). https://doi.org/10.1109/iccv.2015.178
 
 Park, S., Rakha, H., Ahn, K., & Moran, K. (2013). Fuel economy impacts of manual, conventional cruise control, and predictive Eco-Cruise control driving. _International Journal of Transportation Science and Technology_, _2_(3), 227-242. https://doi.org/10.1260/2046-0430.2.3.227
+
+PyTorch Foundation. (2020, July 7). _torch.utils.data_. PyTorch 2.10 Documentation. Retrieved December 5, 2026, from https://docs.pytorch.org/docs/2.10/data.html#torch.utils.data.WeightedRandomSampler
 
 Qiao, Y., Sathyanarayana, N. B., Shi, C., He, Z., Wang, T., & Hou, T. (2026). A survey on adversarial machine learning: Attacks, defenses, real-world applications, and future research directions. _Neurocomputing_, _671_, 132670. https://doi.org/10.1016/j.neucom.2026.132670
 
