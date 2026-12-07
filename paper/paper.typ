@@ -903,6 +903,14 @@ Hardware utilization refers to the workload during inference, while memory consu
 
 #v(2 * line_spacing)
 #heading(level: 2)[
+  #text(size: 12pt)[[WIP] Explainable AI (XAI)]
+]
+#v(2 * line_spacing)
+
+// TODO dejan: include brief explanation about XAI, Grad-CAM++, and occlusion to validate the faithfulness.
+
+#v(2 * line_spacing)
+#heading(level: 2)[
   #text(size: 12pt)[Prototype Development]
 ]
 #v(2 * line_spacing)
@@ -1390,7 +1398,7 @@ Due to the limitation of the dataset, not all images have weather and time of da
   table(
     columns: 3,
     table.header(
-      [*Weather*], [*Time of day*], [*Count*]
+      [*Weather*], [*Time of day*], [*Sample size*]
     ),
     [clear], [daytime], [176],
     [overcast], [daytime], [112],
@@ -1437,6 +1445,94 @@ Due to the limitation of the dataset, not all images have weather and time of da
   ),
   caption: [Performance results of T-NR-V5, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
+
+Based on the results above, here is the ranking based on pixel accuracy. Note that the ranking itself must be read along with the sample size, as more sample sizes will yield performance that is closer to the actual performance:
+\
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [overcast], [daytime], [112],
+    [6], [clear], [daytime], [176],
+    [7], [rainy], [daytime], [47],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [clear], [night], [29],
+    [11], [partly cloudy], [dawn/dusk], [8],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [snowy], [night], [2],
+  ),
+  caption: [Pixel accuracy ranking for T-NR-V5 based on weather-time of day pairing.]
+)
+#v(2 * line_spacing)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [overcast], [daytime], [112],
+    [6], [clear], [daytime], [176],
+    [7], [rainy], [daytime], [47],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [clear], [night], [29],
+    [11], [partly cloudy], [dawn/dusk], [8],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [snowy], [night], [2],
+  ),
+  caption: [Micro IoU ranking for T-NR-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [rainy], [daytime], [47],
+    [4], [snowy], [daytime], [46],
+    [5], [snowy], [dawn/dusk], [8],
+    [6], [snowy], [night], [2],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [clear], [daytime], [176],
+    [10], [clear], [dawn/dusk], [26],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [overcast], [daytime], [112],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Mean IoU ranking for T-NR-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [rainy], [daytime], [47],
+    [3], [rainy], [night], [1],
+    [4], [snowy], [daytime], [46],
+    [5], [partly cloudy], [dawn/dusk], [8],
+    [6], [clear], [daytime], [176],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [dawn/dusk], [8],
+    [9], [clear], [dawn/dusk], [26],
+    [10], [snowy], [night], [2],
+    [11], [overcast], [daytime], [112],
+    [12], [clear], [night], [29],
+    [13], [rainy], [dawn/dusk], [6],
+  ),
+  caption: [Dice score ranking for T-NR-V5 based on weather-time of day pairing.]
+)
 
 #v(2 * line_spacing)
 #heading(level: 4)[
@@ -1465,6 +1561,90 @@ Due to the limitation of the dataset, not all images have weather and time of da
     [rainy], [night], [0.9716], [0.9447], [0.6895], [0.7060],
   ),
   caption: [Performance results of S-NR-V5, grouped by weather and time of day.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [overcast], [daytime], [112],
+    [6], [rainy], [daytime], [47],
+    [7], [clear], [daytime], [176],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [snowy], [night], [2],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Pixel accuracy ranking for S-NR-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [overcast], [daytime], [112],
+    [6], [rainy], [daytime], [47],
+    [7], [clear], [daytime], [176],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [snowy], [night], [2],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Micro IoU ranking for S-NR-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [rainy], [daytime], [47],
+    [4], [partly cloudy], [dawn/dusk], [8],
+    [5], [snowy], [night], [2],
+    [6], [snowy], [daytime], [46],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [dawn/dusk], [8],
+    [9], [clear], [daytime], [176],
+    [10], [clear], [dawn/dusk], [26],
+    [11], [overcast], [daytime], [112],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Mean IoU ranking for S-NR-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [rainy], [daytime], [47],
+    [3], [rainy], [night], [1],
+    [4], [partly cloudy], [dawn/dusk], [8],
+    [5], [snowy], [daytime], [46],
+    [6], [clear], [daytime], [176],
+    [7], [clear], [dawn/dusk], [26],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [overcast], [daytime], [112],
+    [10], [snowy], [night], [2],
+    [11], [snowy], [dawn/dusk], [8],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Dice score ranking for S-NR-V5 based on weather-time of day pairing.]
 )
 
 #v(2 * line_spacing)
@@ -1496,6 +1676,90 @@ Due to the limitation of the dataset, not all images have weather and time of da
   caption: [Performance results of T-R-V5, grouped by weather and time of day.]
 )
 
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [overcast], [daytime], [112],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [clear], [daytime], [176],
+    [6], [rainy], [daytime], [47],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [daytime], [46],
+    [9], [snowy], [night], [2],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [rainy], [night], [1],
+  ),
+  caption: [Pixel accuracy ranking for T-R-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [overcast], [daytime], [112],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [clear], [daytime], [176],
+    [6], [rainy], [daytime], [47],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [daytime], [46],
+    [9], [snowy], [night], [2],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [rainy], [night], [1],
+  ),
+  caption: [Micro IoU ranking for T-R-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [night], [2],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [overcast], [dawn/dusk], [16],
+    [5], [rainy], [daytime], [47],
+    [6], [rainy], [dawn/dusk], [6],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [partly cloudy], [dawn/dusk], [8],
+    [9], [clear], [dawn/dusk], [26],
+    [10], [snowy], [daytime], [46],
+    [11], [overcast], [daytime], [112],
+    [12], [clear], [daytime], [176],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Mean IoU ranking for T-R-V5 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [night], [2],
+    [3], [overcast], [dawn/dusk], [16],
+    [4], [snowy], [dawn/dusk], [8],
+    [5], [rainy], [daytime], [47],
+    [6], [rainy], [dawn/dusk], [6],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [partly cloudy], [dawn/dusk], [8],
+    [9], [clear], [dawn/dusk], [26],
+    [10], [overcast], [daytime], [112],
+    [11], [snowy], [daytime], [46],
+    [12], [clear], [daytime], [176],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Dice score ranking for T-R-V5 based on weather-time of day pairing.]
+)
+
 #v(2 * line_spacing)
 #heading(level: 4)[
   #text(size: 12pt)[Student - Robust - V1 (S-R-V1)]
@@ -1523,6 +1787,90 @@ Due to the limitation of the dataset, not all images have weather and time of da
     [rainy], [night], [0.6996], [0.5380], [0.6565], [0.6816],
   ),
   caption: [Performance results of S-R-V1, grouped by weather and time of day.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [clear], [dawn/dusk], [26],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [overcast], [daytime], [112],
+    [5], [rainy], [daytime], [47],
+    [6], [clear], [daytime], [176],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [daytime], [46],
+    [9], [partly cloudy], [dawn/dusk], [8],
+    [10], [snowy], [night], [2],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [rainy], [night], [1],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Pixel accuracy ranking for S-R-V1 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [clear], [dawn/dusk], [26],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [overcast], [daytime], [112],
+    [5], [rainy], [daytime], [47],
+    [6], [clear], [daytime], [176],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [snowy], [daytime], [46],
+    [9], [partly cloudy], [dawn/dusk], [8],
+    [10], [snowy], [night], [2],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [rainy], [night], [1],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Micro IoU ranking for S-R-V1 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [night], [2],
+    [3], [overcast], [dawn/dusk], [16],
+    [4], [rainy], [daytime], [47],
+    [5], [rainy], [dawn/dusk], [6],
+    [6], [snowy], [dawn/dusk], [8],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [clear], [dawn/dusk], [26],
+    [10], [snowy], [daytime], [46],
+    [11], [overcast], [daytime], [112],
+    [12], [clear], [daytime], [176],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Mean IoU ranking for S-R-V1 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [night], [2],
+    [3], [overcast], [dawn/dusk], [16],
+    [4], [rainy], [daytime], [47],
+    [5], [rainy], [dawn/dusk], [6],
+    [6], [snowy], [dawn/dusk], [8],
+    [7], [partly cloudy], [daytime], [68],
+    [8], [partly cloudy], [dawn/dusk], [8],
+    [9], [snowy], [daytime], [46],
+    [10], [overcast], [daytime], [112],
+    [11], [clear], [daytime], [176],
+    [12], [clear], [dawn/dusk], [26],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Dice score ranking for S-R-V1 based on weather-time of day pairing.]
 )
 
 #v(2 * line_spacing)
@@ -1554,6 +1902,90 @@ Due to the limitation of the dataset, not all images have weather and time of da
   caption: [Performance results of S-R-V2, grouped by weather and time of day.]
 )
 
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [clear], [dawn/dusk], [26],
+    [3], [overcast], [daytime], [112],
+    [4], [rainy], [daytime], [47],
+    [5], [clear], [daytime], [176],
+    [6], [snowy], [dawn/dusk], [8],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [snowy], [night], [2],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [rainy], [night], [1],
+  ),
+  caption: [Pixel accuracy ranking for S-R-V2 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [overcast], [dawn/dusk], [16],
+    [2], [clear], [dawn/dusk], [26],
+    [3], [overcast], [daytime], [112],
+    [4], [rainy], [daytime], [47],
+    [5], [clear], [daytime], [176],
+    [6], [snowy], [dawn/dusk], [8],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [snowy], [night], [2],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [rainy], [night], [1],
+  ),
+  caption: [Micro IoU ranking for S-R-V2 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [snowy], [night], [2],
+    [4], [rainy], [dawn/dusk], [6],
+    [5], [overcast], [dawn/dusk], [16],
+    [6], [rainy], [daytime], [47],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [clear], [dawn/dusk], [26],
+    [9], [partly cloudy], [daytime], [68],
+    [10], [snowy], [daytime], [46],
+    [11], [clear], [night], [29],
+    [12], [overcast], [daytime], [112],
+    [13], [clear], [daytime], [176],
+  ),
+  caption: [Mean IoU ranking for S-R-V2 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [snowy], [night], [2],
+    [4], [rainy], [dawn/dusk], [6],
+    [5], [overcast], [dawn/dusk], [16],
+    [6], [rainy], [daytime], [47],
+    [7], [partly cloudy], [dawn/dusk], [8],
+    [8], [clear], [dawn/dusk], [26],
+    [9], [partly cloudy], [daytime], [68],
+    [10], [snowy], [daytime], [46],
+    [11], [clear], [night], [29],
+    [12], [overcast], [daytime], [112],
+    [13], [clear], [daytime], [176],
+  ),
+  caption: [Dice score ranking for S-R-V2 based on weather-time of day pairing.]
+)
+
 #v(2 * line_spacing)
 #heading(level: 4)[
   #text(size: 12pt)[Student - Non-Robust - V6 (S-NR-V6)]
@@ -1581,6 +2013,90 @@ Due to the limitation of the dataset, not all images have weather and time of da
     [rainy], [night], [0.9646], [0.9317], [0.7951], [0.8100],
   ),
   caption: [Performance results of S-NR-V6, grouped by weather and time of day.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [overcast], [dawn/dusk], [16],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [rainy], [daytime], [47],
+    [6], [overcast], [daytime], [112],
+    [7], [clear], [daytime], [176],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [snowy], [night], [2],
+  ),
+  caption: [Pixel accuracy ranking for S-NR-V6 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [snowy], [dawn/dusk], [8],
+    [3], [overcast], [dawn/dusk], [16],
+    [4], [clear], [dawn/dusk], [26],
+    [5], [rainy], [daytime], [47],
+    [6], [overcast], [daytime], [112],
+    [7], [clear], [daytime], [176],
+    [8], [partly cloudy], [daytime], [68],
+    [9], [snowy], [daytime], [46],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [clear], [night], [29],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [snowy], [night], [2],
+  ),
+  caption: [Micro IoU ranking for S-NR-V6 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [rainy], [daytime], [47],
+    [5], [snowy], [night], [2],
+    [6], [partly cloudy], [daytime], [68],
+    [7], [clear], [dawn/dusk], [26],
+    [8], [partly cloudy], [dawn/dusk], [8],
+    [9], [snowy], [daytime], [46],
+    [10], [clear], [daytime], [176],
+    [11], [rainy], [dawn/dusk], [6],
+    [12], [overcast], [daytime], [112],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Mean IoU ranking for S-NR-V6 based on weather-time of day pairing.]
+)
+
+#figure(
+  table(
+    columns: 4,
+    table.header([*Rank*], [*Weather*], [*Time of day*], [*Sample size*]),
+    [1], [rainy], [night], [1],
+    [2], [overcast], [dawn/dusk], [16],
+    [3], [snowy], [dawn/dusk], [8],
+    [4], [rainy], [daytime], [47],
+    [5], [partly cloudy], [daytime], [68],
+    [6], [clear], [daytime], [176],
+    [7], [snowy], [daytime], [46],
+    [8], [overcast], [daytime], [112],
+    [9], [clear], [dawn/dusk], [26],
+    [10], [partly cloudy], [dawn/dusk], [8],
+    [11], [snowy], [night], [2],
+    [12], [rainy], [dawn/dusk], [6],
+    [13], [clear], [night], [29],
+  ),
+  caption: [Dice score ranking for S-NR-V6 based on weather-time of day pairing.]
 )
 
 #v(2 * line_spacing)
@@ -1917,84 +2433,6 @@ The results of the adversarial robustness will be divided into two sub-chapters:
 #v(2 * line_spacing)
 
 Similar to the limitation mentioned previously in @segmentation-performance-weather-timeofday, the adversarial robustness results of this part will not be based on all 10K images, but rather a small selected subset of 545 images.
-
-#v(2 * line_spacing)
-#heading(level: 4)[
-  #text(size: 12pt)[Overview]
-]
-#v(2 * line_spacing)
-
-In this section, the overview will be presented as weighted mean. Weighted mean calculates the mean of the metrics, with proportions of the group taken into account.
-#v(2 * line_spacing)
-
-#set par(
-  justify: false,
-  leading: 1 * line_spacing,
-)
-#figure(
-  table(
-    columns: 4,
-    table.header([*Model*], [*Clean Pixel Accuracy*], [*Adversarial Pixel Accuracy*], [*Degradation of Pixel Accuracy*]),
-    [T-NR-V5], [0.9095], [0.0352], [96.13%],
-    [S-NR-V5], [0.9007], [0.0146], [98.38%],
-    [T-R-V5], [0.7959], [0.6936], [12.94%],
-    [S-R-V1], [0.8156], [0.6756], [17.24%],
-    [S-R-V2], [0.7371], [0.5596], [24.49%],
-    [S-NR-V6], [0.8976], [0.0092], [98.98%],
-  ),
-  caption: [Weighted mean of robustness pixel accuracy results, weighted by frequencies of weather-time of day pair.]
-)
-#set par(
-  justify: true,
-  leading: 2 * line_spacing,
-)
-#v(2 * line_spacing)
-
-#set par(
-  justify: false,
-  leading: 1 * line_spacing,
-)
-#figure(
-  table(
-    columns: 4,
-    table.header([*Model*], [*Clean Mean IoU*], [*Adversarial Mean IoU*], [*Degradation of Mean IoU*]),
-    [T-NR-V5], [0.5118], [0.0100], [98.04%],
-    [S-NR-V5], [0.5005], [0.0043], [99.14%],
-    [T-R-V5], [0.2337], [0.1749], [25.16%],
-    [S-R-V1], [0.2847], [0.1758], [38.37%],
-    [S-R-V2], [0.1721], [0.1102], [36.38%],
-    [S-NR-V6], [0.4529], [0.0031], [99.33%],
-  ),
-  caption: [Weighted mean of robustness mean IoU results, weighted by frequencies of weather-time of day pair.]
-)
-#set par(
-  justify: true,
-  leading: 2 * line_spacing,
-)
-#v(2 * line_spacing)
-
-#set par(
-  justify: false,
-  leading: 1 * line_spacing,
-)
-#figure(
-  table(
-    columns: 4,
-    table.header([*Model*], [*Clean Dice Score*], [*Adversarial Dice Score*], [*Degradation of Dice Score*]),
-    [T-NR-V5], [0.6072], [0.0195], [96.78%],
-    [S-NR-V5], [0.5962], [0.0085], [98.57%],
-    [T-R-V5], [0.2897], [0.2269], [21.64%],
-    [S-R-V1], [0.3646], [0.2344], [35.82%],
-    [S-R-V2], [0.2104], [0.1461], [30.90%],
-    [S-NR-V6], [0.5419], [0.0060], [98.89%],
-  ),
-  caption: [Weighted mean of robustness Dice score results, weighted by frequencies of weather-time of day pair.]
-)
-#set par(
-  justify: true,
-  leading: 2 * line_spacing,
-)
-#v(2 * line_spacing)
 
 #v(2 * line_spacing)
 #heading(level: 4)[
