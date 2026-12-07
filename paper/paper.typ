@@ -1920,6 +1920,84 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
 
 #v(2 * line_spacing)
 #heading(level: 4)[
+  #text(size: 12pt)[Overview]
+]
+#v(2 * line_spacing)
+
+In this section, the overview will be presented as weighted mean. Weighted mean calculates the mean of the metrics, with proportions of the group taken into account.
+#v(2 * line_spacing)
+
+#set par(
+  justify: false,
+  leading: 1 * line_spacing,
+)
+#figure(
+  table(
+    columns: 4,
+    table.header([*Model*], [*Clean Pixel Accuracy*], [*Adversarial Pixel Accuracy*], [*Degradation of Pixel Accuracy*]),
+    [T-NR-V5], [0.9095], [0.0352], [96.13%],
+    [S-NR-V5], [0.9007], [0.0146], [98.38%],
+    [T-R-V5], [0.7959], [0.6936], [12.94%],
+    [S-R-V1], [0.8156], [0.6756], [17.24%],
+    [S-R-V2], [0.7371], [0.5596], [24.49%],
+    [S-NR-V6], [0.8976], [0.0092], [98.98%],
+  ),
+  caption: [Weighted mean of robustness pixel accuracy results, weighted by frequencies of weather-time of day pair.]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
+
+#set par(
+  justify: false,
+  leading: 1 * line_spacing,
+)
+#figure(
+  table(
+    columns: 4,
+    table.header([*Model*], [*Clean Mean IoU*], [*Adversarial Mean IoU*], [*Degradation of Mean IoU*]),
+    [T-NR-V5], [0.5118], [0.0100], [98.04%],
+    [S-NR-V5], [0.5005], [0.0043], [99.14%],
+    [T-R-V5], [0.2337], [0.1749], [25.16%],
+    [S-R-V1], [0.2847], [0.1758], [38.37%],
+    [S-R-V2], [0.1721], [0.1102], [36.38%],
+    [S-NR-V6], [0.4529], [0.0031], [99.33%],
+  ),
+  caption: [Weighted mean of robustness mean IoU results, weighted by frequencies of weather-time of day pair.]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
+
+#set par(
+  justify: false,
+  leading: 1 * line_spacing,
+)
+#figure(
+  table(
+    columns: 4,
+    table.header([*Model*], [*Clean Dice Score*], [*Adversarial Dice Score*], [*Degradation of Dice Score*]),
+    [T-NR-V5], [0.6072], [0.0195], [96.78%],
+    [S-NR-V5], [0.5962], [0.0085], [98.57%],
+    [T-R-V5], [0.2897], [0.2269], [21.64%],
+    [S-R-V1], [0.3646], [0.2344], [35.82%],
+    [S-R-V2], [0.2104], [0.1461], [30.90%],
+    [S-NR-V6], [0.5419], [0.0060], [98.89%],
+  ),
+  caption: [Weighted mean of robustness Dice score results, weighted by frequencies of weather-time of day pair.]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
+
+#v(2 * line_spacing)
+#heading(level: 4)[
   #text(size: 12pt)[Teacher - Non-Robust - V5 (T-NR-V5)]
 ]
 #v(2 * line_spacing)
@@ -2036,8 +2114,6 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
 #heading(level: 4)[
   #text(size: 12pt)[Student - Non-Robust - V5 (S-NR-V5)]
 ]
-
-// TODO dejan: include tables and charts for descriptive and inferential statistics
 
 #set par(
   justify: false,
