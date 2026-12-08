@@ -903,11 +903,15 @@ Hardware utilization refers to the workload during inference, while memory consu
 
 #v(2 * line_spacing)
 #heading(level: 2)[
-  #text(size: 12pt)[[WIP] Explainable AI (XAI)]
+  #text(size: 12pt)[Explainable AI (XAI)]
 ]
 #v(2 * line_spacing)
 
-// TODO dejan: include brief explanation about XAI, Grad-CAM++, and occlusion to validate the faithfulness.
+Explainable AI (XAI) is a technique to provide insight into Deep Neural Network's decision to end-user in order to build trust (Ali et al., 2023). In the case of this study, XAI will be used to analyze the segmentation that the model produces. The segmentation of course will not be 100% accurate, but by employing explainable AI, the result of segmentation can be properly scrutinized.
+
+The XAI technique employed in this study is Grad-CAM++. Grad-CAM++ is based on the Grad-CAM, which relies on gradient of the target class score with respect to each feature map activation. The gradient is then visualized onto heatmap with techniques such as Guided Backpropagation and Deconvolution. For classification task, this approach works for one object in the input image, but that is rarely the case. As is often the case, within one image, there are multiple objects of the said class, which renders the need for the heatmap to take into account both objects. Grad-CAM++ improves Grad-CAM's locality by introducing gradient weights. The weights allow the heatmap to point out multiple objects of the same class (Chattopadhay et al., 2018). For this study, improved locality is preferred due to a more complete object coverage.
+
+In order to validate the faithfulness of XAI, an occlusion technique was also used. Since its inception by Zeiler and Fergus (2014), occlusion technique has been used in conjunction with any XAI technique to test the faithfulness of the explanation. If the most significant area of the image is occluded, the logit for the expected target class should drop, which should yield a different prediction for classification task. In segmentation task, it is a bit hard to see the segmentation change, so the logit will be measured instead.
 
 #v(2 * line_spacing)
 #heading(level: 2)[
@@ -3563,6 +3567,8 @@ Abid, A., Abdalla, A., Abid, A., Khan, D., Alfozan, A., & Zou, J. (2019). Gradio
 
 Acharya, K., Velasquez, A., & Song, H. H. (2024). A survey on Symbolic Knowledge Distillation of large Language models. _IEEE Transactions on Artificial Intelligence_, _5_(12), 5928-5948. https://doi.org/10.1109/tai.2024.3428519
 
+Ali, S., Abuhmed, T., El-Sappagh, S., Muhammad, K., Alonso-Moral, J. M., Confalonieri, R., Guidotti, R., Del Ser, J., Díaz-Rodríguez, N., & Herrera, F. (2023). Explainable Artificial Intelligence (XAI): What we know and what is left to attain Trustworthy Artificial Intelligence. _Information Fusion_, _99_, 101805. https://doi.org/10.1016/j.inffus.2023.101805
+
 Arnab, A., Miksik, O., & H. S. Torr, P. (2020). On the robustness of semantic segmentation models to adversarial attacks. _IEEE Transactions on Pattern Analysis and Machine Intelligence_, _42_(12), 3040-3053. https://doi.org/10.1109/TPAMI.2019.2919707
 
 Ayas, M. S., Ayas, S., & Djouadi, S. M. (2022). Projected gradient descent adversarial attack and its defense on a fault diagnosis system. In _2022 45th International Conference on Telecommunications and Signal Processing (TSP)_ (pp. 36-39). https://doi.org/10.1109/tsp55681.2022.9851334
@@ -3574,6 +3580,8 @@ Buciluǎ, C., Caruana, R., & Niculescu-Mizil, A. (2006, August). Model compressi
 Brar, K. K., Goyal, B., Dogra, A., Mustafa, M. A., Majumdar, R., Alkhayyat, A., & Kukreja, V. (2024). Image segmentation review: Theoretical background and recent advances. _Information Fusion_, _114_, 102608. https://doi.org/10.1016/j.inffus.2024.102608
 
 Chariton, A. (2023, January 1). _Knowledge distillation tutorial_. Retrieved August 13, 2026, from https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html
+
+Chattopadhay, A., Sarkar, A., Howlader, P., & Balasubramanian, V. N. (2018). Grad-CAM++: Generalized Gradient-Based Visual Explanations for Deep convolutional Networks. In _IEEE Winter Conference on Applications of Computer Vision_ (pp. 839-847). https://doi.org/10.1109/wacv.2018.00097
 
 Chen, M., Wang, F., Wang, W., Gao, X., Liu, Z., & Cao, S. (2026). LG-RobustSAM: A lightweight and robust segmentation model for degraded scenarios. _Neurocomputing_, 683, 133556. https://doi.org/10.1016/j.neucom.2026.133556
 
@@ -3684,6 +3692,8 @@ Yin, H., Wang, R., Liu, B., & Yan, J. (2022). On adversarial robustness of seman
 Yu, F., Chen, H., Wang, X., Xian, W., Chen, Y., Liu, F., Madhavan, V., & Darrell, T. (2018). BDD100K: a diverse driving dataset for heterogeneous multitask learning. _arXiv (Cornell University)_. https://doi.org/10.48550/arxiv.1805.04687
 
 Yu, R., Zhang, X., Zhao, R., Yan, H., & Wang, M. (2025). DistillDrive: End-to-End Multi-Mode autonomous driving distillation by isomorphic Hetero-Source Planning Model. In _Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)_. https://openaccess.thecvf.com/content/ICCV2025/html/Yu_DistillDrive_End-to-End_Multi-Mode_Autonomous_Driving_Distillation_by_Isomorphic_Hetero-Source_Planning_ICCV_2025_paper.html
+
+Zeiler, M. D., & Fergus, R. (2014). Visualizing and understanding convolutional networks. In _Lecture notes in computer science_ (pp. 818-833). https://doi.org/10.1007/978-3-319-10590-1_53
 
 Zhang, H., Yu, Y., Jiao, J., P. Xing, E., Ghaoui, L. E., & Jordan, M. (2019). Theoretically principled trade-off between robustness and accuracy. In K. Chaudhuri & R. Salakhutdinov (Eds.), _Proceedings of the 36th International Conference on Machine Learning_ (Vol. 97, pp. 7472-7482). PMLR. https://proceedings.mlr.press/v97/zhang19p.html
 
