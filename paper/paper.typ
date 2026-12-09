@@ -3978,7 +3978,7 @@ There are some future works based on the limitations of this study:
   - Computing resource for training: A more powerful computer would be able to train and evaluate the models without downscaling to 640 x 360.
   - Memory probing: In order to deeply understand the hardware utilization, a more thorough memory probing on CPU RAM, and if possible GPU RAM, is recommended.
   - Preprocessing of input images: One of the possibilities to improve the model's segmentation capability is the preprocessing of input images using classical computer vision techniques. One of the possibilities is sharpening, which in theory should help with boundary detection between segments. Another example is image blurring to improve the robustness. However, preprocessing can also bring unintended side effects. A study about the preprocessing and its effects is recommended.
-  - Pruning: One of the techniques to optimize a deep neural network is through pruning. Pruning might be useful to compress both teacher and student models, therefore a study on using the pruning technique is recommended. Pruning can be done in isolation, or in theory it can be combined with knowledge distillation.
+  - Pruning: One of the techniques to optimize a deep neural network is through pruning. Pruning might be useful to compress both teacher and student models, which makes this technique is one of my recommendations. Pruning can be done in isolation, or it can be combined with knowledge distillation.
 ]
 
 #pagebreak()
