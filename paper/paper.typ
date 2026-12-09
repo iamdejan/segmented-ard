@@ -660,7 +660,7 @@ This table presents the hyperparameters that will be used for the training proce
 \
 #set par(
   justify: false,
-  spacing: line_spacing
+  leading: line_spacing
 )
 #figure(
   table(
@@ -680,7 +680,7 @@ This table presents the hyperparameters that will be used for the training proce
 )
 #set par(
   justify: true,
-  spacing: 2 * line_spacing
+  leading: 2 * line_spacing
 )
 
 In addition, the training process will include varied loss functions deemed necessary for this study. Non-robust teacher (T-NR-V5) will utilize a combination of Dice loss and focal loss for clean (non-perturbed) input images. Focal loss introduced a new machanism called focusing parameter to help with class imbalance present in the dataset (Lin et al., 2018). Both Dice loss and focal loss will contribute equally for T-NR-V5. Meanwhile, robust teacher (T-R-V5) will use TRADES loss developed by H. Zhang et al. (2019). The TRADES loss will wrap existing natural loss function used by clean input images.
@@ -1068,26 +1068,63 @@ The results of the semantic segmentation will be divided into two sub-chapters: 
   ),
   caption: [Segmentation performance results, accumulated over all classes.]
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("accumulated-performance-results-teachers.png"),
   caption: [Comparison of segmentation performance results between non-robust teacher (T-NR-V5) and robust teacher (T-R-V5).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("accumulated-performance-results-students.png"),
   caption: [Comparison of segmentation performance results between students.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("accumulated-performance-results-teacher-non-robust-vs-students.png"),
   caption: [Comparison of segmentation performance results between non-robust teacher (T-NR-V5) and its students (S-NR-V5 and S-R-V1).]
 ) <accumulated-performance-results-teacher-non-robust-vs-students>
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("accumulated-performance-results-teacher-robust-vs-students.png"),
   caption: [Comparison of segmentation performance results between robust teacher (T-R-V5) and its students (S-NR-V6 and S-R-V2).]
 ) <accumulated-performance-results-teacher-robust-vs-students>
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
+#v(2 * line_spacing)
 
 #v(2 * line_spacing)
 #heading(level: 3)[
@@ -1101,6 +1138,10 @@ The results of the semantic segmentation will be divided into two sub-chapters: 
 ]
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   table(
     columns: 4,
@@ -1128,6 +1169,10 @@ The results of the semantic segmentation will be divided into two sub-chapters: 
     [bicycle], [0], [0], [0],
   ),
   caption: [Segmentation performance results of T-NR-V5, grouped by each class.]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
 )
 
 #v(2 * line_spacing)
@@ -1313,82 +1358,169 @@ The results of the semantic segmentation will be divided into two sub-chapters: 
 
 Here are the pixel accuracy-based comparison charts.
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-pixel-accuracy-teachers.png"),
   caption: [Comparison of per-class pixel accuracy results between non-robust teacher (T-NR-V5) and robust teacher (T-R-V5).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-pixel-accuracy-students.png"),
   caption: [Comparison of per-class pixel accuracy results between students.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-pixel-accuracy-teacher-non-robust-vs-students.png"),
   caption: [Comparison of per-class pixel accuracy results between non-robust teacher (T-NR-V5) and its students (S-NR-V5 and S-R-V1).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-pixel-accuracy-teacher-robust-vs-students.png"),
   caption: [Comparison of per-class pixel accuracy results between robust teacher (T-R-V5) and its students (S-NR-V6 and S-R-V2).]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
 )
 #v(2 * line_spacing)
 
 #pagebreak()
 Here are the IoU-based comparison charts.
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-iou-teachers.png"),
   caption: [Comparison of per-class IoU results between non-robust teacher (T-NR-V5) and robust teacher (T-R-V5).]
 )
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-iou-students.png"),
   caption: [Comparison of per-class IoU results between students.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-iou-teacher-non-robust-vs-students.png"),
   caption: [Comparison of per-class IoU results between non-robust teacher (T-NR-V5) and its students (S-NR-V5 and S-R-V1).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-iou-teacher-robust-vs-students.png"),
   caption: [Comparison of per-class IoU results between robust teacher (T-R-V5) and its students (S-NR-V6 and S-R-V2).]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
 )
 #v(2 * line_spacing)
 
 Here are the Dice score-based comparison charts.
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-dice-score-teachers.png"),
   caption: [Comparison of per-class Dice score results between non-robust teacher (T-NR-V5) and robust teacher (T-R-V5).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-dice-score-students.png"),
   caption: [Comparison of per-class Dice score results between students.]
 )
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-dice-score-teacher-non-robust-vs-students.png"),
   caption: [Comparison of per-class Dice score results between non-robust teacher (T-NR-V5) and its students (S-NR-V5 and S-R-V1).]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 #v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("per-class-dice-score-teacher-robust-vs-students.png"),
   caption: [Comparison of per-class Dice score results between robust teacher (T-R-V5) and its students (S-NR-V6 and S-R-V2).]
 )
-#v(2 * line_spacing)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 
 #v(2 * line_spacing)
 #heading(level: 3)[
@@ -1397,7 +1529,8 @@ Here are the Dice score-based comparison charts.
 #v(2 * line_spacing)
 
 Due to the limitation of the dataset, not all images have weather and time of day metadata. The dataset used for this study belongs to the 10K subset, as previously stated. However, some images and masks in the 10K subset are not present in the 100K dataset, so it is not completely a subset, rather it forms an intersection. Moreover, some images have weather and/or time of day metadata, but the value is "unknown", and hence these images need to be filtered out. Due to this reason, only 545 images have valid weather and time of day metadata, all of which are used for evaluation in this section.
-
+\
+\
 #figure(
   table(
     columns: 3,
@@ -1495,6 +1628,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Micro IoU ranking for T-NR-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1516,6 +1650,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for T-NR-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1566,6 +1701,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Performance results of S-NR-V5, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1587,6 +1723,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Pixel accuracy ranking for S-NR-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1629,6 +1766,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for S-NR-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1679,6 +1817,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Performance results of T-R-V5, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1700,6 +1839,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Pixel accuracy ranking for T-R-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1721,6 +1861,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Micro IoU ranking for T-R-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1742,6 +1883,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for T-R-V5 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1792,6 +1934,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Performance results of S-R-V1, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1813,6 +1956,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Pixel accuracy ranking for S-R-V1 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1834,6 +1978,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Micro IoU ranking for S-R-V1 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1855,6 +2000,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for S-R-V1 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1905,6 +2051,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Performance results of S-R-V2, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1926,6 +2073,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Pixel accuracy ranking for S-R-V2 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1947,6 +2095,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Micro IoU ranking for S-R-V2 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -1968,6 +2117,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for S-R-V2 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -2018,6 +2168,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Performance results of S-NR-V6, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -2039,6 +2190,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Pixel accuracy ranking for S-NR-V6 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -2060,6 +2212,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Micro IoU ranking for S-NR-V6 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -2081,6 +2234,7 @@ Based on the results above, here is the ranking based on pixel accuracy. Note th
   ),
   caption: [Mean IoU ranking for S-NR-V6 based on weather-time of day pairing.]
 )
+#v(2 * line_spacing)
 
 #figure(
   table(
@@ -2134,6 +2288,7 @@ The results of the adversarial robustness will be divided into two sub-chapters:
   ),
   caption: [Accumulated robustness results, measured by pixel accuracy.]
 )
+#v(2 * line_spacing)
 #set par(
   justify: true,
   leading: 2 * line_spacing,
@@ -2156,6 +2311,7 @@ The results of the adversarial robustness will be divided into two sub-chapters:
   ),
   caption: [Accumulated robustness results, measured by mean IoU.]
 )
+#v(2 * line_spacing)
 #set par(
   justify: true,
   leading: 2 * line_spacing,
@@ -2182,16 +2338,20 @@ The results of the adversarial robustness will be divided into two sub-chapters:
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#pagebreak()
 #figure(
   image("accumulated-robustness-results-pixel-accuracy.png"),
   caption: [Accumulated robustness results, measured by pixel accuracy.]
 )
+#v(2 * line_spacing)
 
 #figure(
   image("accumulated-robustness-results-mean-iou.png"),
   caption: [Accumulated robustness results, measured by mean IoU.]
 )
+#v(2 * line_spacing)
 
 #figure(
   image("accumulated-robustness-results-dice-score.png"),
@@ -2202,7 +2362,7 @@ The results of the adversarial robustness will be divided into two sub-chapters:
 #heading(level: 3)[
   #text(size: 12pt)[Per-Class Results]
 ]
-#v(2 * line_spacing)
+#v(line_spacing)
 
 #set par(
   justify: false,
@@ -2436,7 +2596,7 @@ The results of the adversarial robustness will be divided into two sub-chapters:
 ]
 #v(2 * line_spacing)
 
-Similar to the limitation mentioned previously in @segmentation-performance-weather-timeofday, the adversarial robustness results of this part will not be based on all 10K images, but rather a small selected subset of 545 images.
+Similar to the limitation mentioned previously in @segmentation-performance-weather-timeofday, the adversarial robustness results of this part will not be based on all images, but rather a small selected subset of 545 images.
 
 #v(2 * line_spacing)
 #heading(level: 4)[
@@ -2474,11 +2634,21 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-v5-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-NR-V5 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2511,10 +2681,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-v5-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-NR-V5 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2546,13 +2725,22 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-v5-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-NR-V5 robustness results, measured by Dice score, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Student - Non-Robust - V5 (S-NR-V5)]
 ]
@@ -2588,11 +2776,20 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v5-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V5 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
+#pagebreak()
 #set par(
   justify: false,
   leading: line_spacing,
@@ -2624,10 +2821,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v5-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V5 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2660,15 +2866,24 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v5-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V5 robustness results, measured by Dice score, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Teacher - Robust - V5 (T-R-V5)]
 ]
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2696,15 +2911,25 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   ),
   caption: [Pixel accuracy-based robustness results of T-R-V5, grouped by weather and time of day.]
 )
+#v(2 * line_spacing)
 #set par(
   justify: true,
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-robust-v5-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-R-V5 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2737,10 +2962,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-robust-v5-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-R-V5 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2773,12 +3007,20 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("teacher-robust-v5-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [T-R-V5 robustness results, measured by Dice score, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Student - Robust - V1 (S-R-V1)]
 ]
@@ -2815,10 +3057,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v1-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V1 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2851,10 +3102,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v1-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V1 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2887,12 +3147,20 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v1-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V1 robustness results, measured by Dice score, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Student - Robust - V2 (S-R-V2)]
 ]
@@ -2929,10 +3197,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   leading: 2 * line_spacing,
 )
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v2-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V2 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -2964,12 +3241,22 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v2-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V2 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
+#pagebreak()
 #set par(
   justify: false,
   leading: line_spacing,
@@ -3000,13 +3287,22 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-robust-v2-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-R-V2 robustness results, measured by Dice score, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Student - Non-Robust - V6 (S-NR-V6)]
 ]
@@ -3042,11 +3338,21 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v6-pixel-accuracy-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V6 robustness results, measured by pixel accuracy, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -3078,11 +3384,21 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v6-mean-iou-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V6 robustness results, measured by mean IoU, grouped by weather and time of day.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
+#v(2 * line_spacing)
 
 #set par(
   justify: false,
@@ -3114,10 +3430,19 @@ Similar to the limitation mentioned previously in @segmentation-performance-weat
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("student-v6-dice-score-based-robustness-results-grouped-by-weather-timeofday.png"),
   caption: [S-NR-V6 robustness results, measured by Dice score, grouped by weather and time of day.]
+)
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
 )
 
 #v(2 * line_spacing)
@@ -3168,13 +3493,22 @@ High-Level latency results present the latency without the breakdown of the U-Ne
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing,
+)
 #figure(
   image("inference-latency.png"),
   caption: [Inference latency across all model checkpoints.]
 )
+#set par(
+  justify: true,
+  leading: 2 * line_spacing,
+)
 
-#v(2 * line_spacing)
+#pagebreak()
 #heading(level: 4)[
   #text(size: 12pt)[Computational Overhead]
 ]
@@ -3206,6 +3540,7 @@ High-Level latency results present the latency without the breakdown of the U-Ne
   justify: true,
   leading: 2 * line_spacing,
 )
+#v(2 * line_spacing)
 
 #figure(
   image("computational-overhead.png"),
@@ -3426,16 +3761,34 @@ The hardware utilization results, as the name implies, present the results of ha
   justify: true,
   leading: 2 * line_spacing
 )
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("hardware-utilization-incremental-cpu-ram-peak.png"),
   caption: [Incremental CPU RAM peak usage, which means the increase in CPU RAM usage during inference.]
 ) <hardware-utilization-incremental-cpu-ram-peak>
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
+#v(2 * line_spacing)
 
+#set par(
+  justify: false,
+  leading: line_spacing
+)
 #figure(
   image("hardware-utilization-peak-pytorch-vram-allocation.png"),
   caption: [Peak PyTorch VRAM allocation, which means the peak amount of VRAM allocated for PyTorch inference.]
 ) <hardware-utilization-peak-pytorch-vram-allocation>
+#set par(
+  justify: true,
+  leading: 2 * line_spacing
+)
 
 #pagebreak()
 #align(center)[
@@ -3477,13 +3830,19 @@ One interesting finding from this study is the performance of the student is not
 ]
 #v(2 * line_spacing)
 
-Despite the models' ability to segment objects, in particular road, all models seem to suffer from boundary problem. Segmentation boundary problem is a problem to detect the proper boundaries between segments. Based on observations, sometimes the models, whether robust or non-robust, seem unable to differentiate between road and sidewalk. A similar struggle is detected between road segment and car's engine hood. Sometimes, the color of the vehicle's engine hood or the color of the sidewalks can be quite similar with the color of the road, even though human eyes are able to distinguish both objects. And as shown by Grad-CAM++ heatmap in @gradcam_heatmap_high_iou_use_case, the model's heatmap (in this case S-R-V1) points to the road barriers as part of the road itself, even though its contribution is not as high as the actual road segments.
+#figure(
+  image("student-robust-v1-gradcam-heatmap-high-iou-use-case.png"),
+  caption: [Example of Grad-CAM++ heatmap with high IoU score, using S-R-V1 as the model checkpoint.]
+) <student-robust-v1-gradcam-heatmap-high-iou-use-case>
+#v(2 * line_spacing)
 
 #figure(
-  image("gradcam_heatmap_high_iou_use_case.png"),
-  caption: [Grad-CAM++ heatmap on High IoU example, using S-R-V1 as the model.]
-) <gradcam_heatmap_high_iou_use_case>
+  image("student-v6-gradcam-heatmap-high-iou-use-case.png"),
+  caption: [Example of Grad-CAM++ heatmap with high IoU score, using S-NR-V6 as the model checkpoint.]
+) <student-v6-gradcam-heatmap-high-iou-use-case>
 #v(2 * line_spacing)
+
+Despite the models' ability to segment objects, in particular road, all models seem to suffer from boundary problem. Segmentation boundary problem is a problem to detect the proper boundaries between segments. Based on observations, sometimes the models, whether robust or non-robust, seem unable to differentiate between road and sidewalk. A similar struggle is detected between road segment and car's engine hood. Sometimes, the color of the vehicle's engine hood or the color of the sidewalks can be quite similar with the color of the road, even though human eyes are able to distinguish both objects. And as shown by Grad-CAM++ heatmap in @student-robust-v1-gradcam-heatmap-high-iou-use-case and @student-v6-gradcam-heatmap-high-iou-use-case, the model's heatmap (in this case S-R-V1) points to the road barriers as part of the road itself, even though its contribution is not as high as the actual road segments.
 
 One reason could be attributed to input image downscaling applied during training process. The downscaling process not only reduce the model's capability to segment exteremely rare classes, but it also reduces spatial information required to distinguish different classes. Another factor revolves around the similarity of the color of different segments, since different segments may exhibit similar color. Without surrounding context required to understand the segmentation, all models presented in this study generally struggle with segmentation boundaries.
 
