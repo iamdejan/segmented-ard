@@ -127,7 +127,7 @@ Designation:
 #align(center)[
   #heading(level: 1, numbering: none)[
     #text(size: 12pt)[
-      [WIP] ABSTRACT
+      ABSTRACT
     ]
   ]
 ]
@@ -136,7 +136,7 @@ Designation:
 
 #v(2 * line_spacing)
 
-Over the last decade, more and more vehicles are equipped with driving assistance technologies, such as cruise control and autonomous driving technologies. These technologies rely on semantic segmentation model deployed in the car's embedded system, allowing the drivers to lighten up their burden, as well as knowledge distillation that allows a compressed model to have a comparable performance with larger model. However, the lack of studies in adversarial robustness on distilled semantic segmentation models hinder the adoption, as adversarial attack poses a serious threat on system's performance and safety. Therefore, this study proposes Seg-ARD, which combines semantic segmentation with adversarial training, allowing model to be compressed and robust at the same time. Incorporating existing techniques from previous papers, Seg-ARD will be developed with _Adversarial Robust Distillation (ARD)_ as the baseline. As part of this study, ResNet-18 and MobileNetV2 will be used as encoders in the teacher and student models, respectively. The distilled model will be evaluated using segmentation intersection-based evaluation metrics, such as _Intersection over Union (IoU)_ and Dice coefficient, as well as robustness-based evaluation metric such as _Attack Success Rate (ASR)_. In addition, inference latency will also be evaluation as part of the model evaluation for real-time performance.
+Over the last decade, more and more vehicles are equipped with driving assistance technologies, such as cruise control and autonomous driving technologies. However, the lack of studies in adversarial robustness on distilled semantic segmentation models hinder the adoption, as adversarial attack poses a serious threat on system's performance and safety. Therefore, this study proposes Seg-ARD, which combines semantic segmentation with adversarial training. Incorporating existing techniques from previous papers, Seg-ARD will be developed with _Adversarial Robust Distillation (ARD)_ as the baseline. The student models will be evaluated using evaluation metrics such as _Intersection over Union (IoU)_ and Dice coefficient, as well as robustness-based evaluation metric such as _Attack Success Rate (ASR)_. In addition, inference latency will also be evaluation as part of the model evaluation for real-time performance. The student models performed as expected, with robust students being better against adversarial inputs while non-robust students having better performance for clean inputs. However, the inference latency of the student models are not that different with the teacher models, suggesting a different approach needed for future research.
 
 *Keywords: driving assistance technologies, embedded system, semantic segmentation, knowledge distillation, adversarial robustness.*
 
@@ -153,7 +153,7 @@ Over the last decade, more and more vehicles are equipped with driving assistanc
 #align(center)[
   #heading(level: 1, numbering: none)[
     #text(size: 12pt)[
-      [WIP] ABSTRAK
+      ABSTRAK
     ]
   ]
 ]
@@ -161,7 +161,7 @@ Over the last decade, more and more vehicles are equipped with driving assistanc
 #v(2 * line_spacing)
 
 #set text(lang:"my")
-Sepanjang sedekad yang lalu, semakin banyak kenderaan dilengkapi dengan teknologi bantuan memandu, seperti kawalan pelayaran dan pemanduan autonomi. Teknologi ini bergantung pada model segmentasi semantik yang terpasang pada sistem terbenam kenderaan bagi meringankan beban mereka, serta penyulingan pengetahuan yang membolehkan model termampat mencapai prestasi yang setara dengan model yang lebih besar. Walau bagaimanapun, kekurangan kajian mengenai ketahanan terhadap serangan adversari pada model segmentasi semantik yang disuling menghambat penerimagunaannya, memandangkan serangan adversari mendatangkan ancaman yang serius terhadap prestasi dan keselamatan sistem. Oleh sebab itu, kajian ini mencadangkan Seg-ARD, yang menggabungkan segmentasi semantik dengan latihan adversari, sekaligus membolehkan model dimampatkan dan berdaya tahan pada masa yang sama. Dengan menerapkan teknik sedia ada daripada kajian terdahulu, Seg-ARD dibangun menggunakan _Adversarial Robust Distillation (ARD)_ sebagai penanda aras. Sebagai sebahagian daripada kajian ini, ResNet-18 dan MobileNetV2 masing-masing akan digunakan sebagai pengekod dalam model guru dan model pelajar. Model yang disuling akan dinilai menggunakan metrik berasaskan pertindihan segmentasi, seperti _Intersection over Union (IoU)_ dan pekali Dice, serta penilaian ketahanan seperti _Attack Success Rate (ASR)_. Selain itu, pendaman inferens turut dinilai sebagai sebahagiaan daripada prestasi masa nyata.
+Sepanjang sedekad yang lalu, semakin banyak kenderaan dilengkapi dengan teknologi bantuan memandu, seperti kawalan pelayaran dan pemanduan autonomi. Walau bagaimanapun, kekurangan kajian mengenai ketahanan terhadap serangan adversari pada model segmentasi semantik yang disuling menghambat penerimagunaannya, memandangkan serangan adversari mendatangkan ancaman yang serius terhadap prestasi dan keselamatan sistem. Oleh sebab itu, kajian ini mencadangkan Seg-ARD, yang menggabungkan segmentasi semantik dengan latihan adversari, sekaligus membolehkan model dimampatkan dan berdaya tahan pada masa yang sama. Dengan menerapkan teknik sedia ada daripada kajian terdahulu, Seg-ARD dibangun menggunakan _Adversarial Robust Distillation (ARD)_ sebagai penanda aras. Model yang disuling akan dinilai menggunakan metrik seperti _Intersection over Union (IoU)_ dan pekali Dice, serta penilaian ketahanan seperti _Attack Success Rate (ASR)_. Selain itu, pendaman inferens turut dinilai sebagai sebahagiaan daripada prestasi masa nyata. Model yang disuling memberikan hasil yang diharap, dengan model berdaya tahan berjaya terhadap gambar yang adversari, dan model tidak berdaya tahan lebih berjaya terhadap gambar bersih. Walau bagaimanapun, pendaman inferens pada model disuling tidak lebih baik daripada model pengajar, sehingga studi seterusnya sepatutnya mengkaji penggunaan kaedah yang berbeda.
 
 *Kata kunci: teknologi bantuan memandu, sistem terbenam, segmentasi semantik, penyulingan pengetahuan, ketahanan terhadap serangan musuh.*
 
@@ -3947,7 +3947,7 @@ The next limitation is the real hardware deployment that automotive professional
 
 #pagebreak()
 #align(center)[
-  #heading(level: 1, numbering: none)[
+  #heading(level: 1)[
     #text(size: 12pt)[CONCLUSIONS AND FUTURE WORK]
   ]
 ]
@@ -3980,6 +3980,14 @@ There are some future works based on the limitations of this study:
   - Preprocessing of input images: One of the possibilities to improve the model's segmentation capability is the preprocessing of input images using classical computer vision techniques. One of the possibilities is sharpening, which in theory should help with boundary detection between segments. Another example is image blurring to improve the robustness. However, preprocessing can also bring unintended side effects. A study about the preprocessing and its effects is recommended.
   - Pruning: One of the techniques to optimize a deep neural network is through pruning. Pruning might be useful to compress both teacher and student models, which makes this technique is one of my recommendations. Pruning can be done in isolation, or it can be combined with knowledge distillation.
 ]
+
+#v(2 * line_spacing)
+#heading(level: 2)[
+  #text(size: 12pt)[Demonstration and Code]
+]
+#v(2 * line_spacing)
+
+The demonstration of the model's capability can be seen on Streamlit#footnote[https://segmented-ard-demo-hxuyxrlr32bga8di2ta7si.streamlit.app/], while the code used for training, inference, and XAI can be found on GitHub#footnote[https://github.com/iamdejan/segmented-ard].
 
 #pagebreak()
 #align(center)[
